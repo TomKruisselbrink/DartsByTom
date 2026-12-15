@@ -13400,9 +13400,105 @@ Object.keys(_LIVE_RENDER).forEach(function(k){
   var f=window[n];if(typeof f!=='function')return;
   window[n]=function(){var r=f.apply(this,arguments);_trnSave();return r;};
 });
+// ═══ Laatst afgerond zelfstandig potje (DONE_KEY, stap 1: alleen opslaan) ═══
+// Eén schrijfplek: de showWin-wrapper hieronder. showWin wordt alleen bereikt door een volledig afgerond vrij potje (na "Potje afronden?");
+// toernooiwedstrijden gaan via trnMatchCallback en 121 eindigt bij Stop, beide zonder showWin. Bevat alleen kaartgegevens, nooit scores of HTML.
+// Raakt darts_db, darts_live en de vangnetten niet; een fout hier mag het winscherm nooit blokkeren (alles in try/catch).
+var DONE_KEY='darts_last_done';
+function _doneRecord(winner,sub,opts){
+  try{
+    opts=opts||{};
+    var gt=state.gameType,pl=state.players;
+    if(!gt||!Array.isArray(pl)||!pl.length)return;
+    if(state.trnMode||state.trnMatchCallback||gt==='trn-501'||gt==='checkout121')return; // nooit toernooi, nooit 121 (Stop)
+    if(_curScreen==='screen-win')return; // tweede showWin voor hetzelfde potje: een nieuw potje komt altijd via een spelscherm
+    var lost=!!opts.lost,solo=!lost&&pl.length<=1;
+    var w=(lost||solo||winner==='Eindstand'||winner==null||winner==='')?null:String(winner);
+    var bot=(rematchConfig&&rematchConfig.gameType===gt&&rematchConfig.botName&&pl.indexOf(rematchConfig.botName)>=0)?rematchConfig.botName:null;
+    var tm=false; // team alleen bij echte teamgegevens (een oud _afg of lege lijst telt niet)
+    if(gt==='afgooien')tm=!!(typeof _afg!=='undefined'&&_afg&&_afg.teams===true&&Array.isArray(_afg.players)&&_afg.players.some(function(q){return q&&Array.isArray(q.members)&&q.members.length>0;}));
+    else tm=Array.isArray(state.teamOf)&&state.teamOf.length>0;
+    var c={gameType:gt,x01Start:state.x01Start,doubleOut:state.doubleOut,matchFormat:state.matchFormat,matchN:state.matchN,matchSets:state.matchSets,
+      teamOf:(tm&&Array.isArray(state.teamOf))?state.teamOf.slice():null,eliTarget:state.eliTarget,eliDoubleOut:state.eliDoubleOut};
+    _lsSet(DONE_KEY,{v:1,ts:Date.now(),gameType:gt,players:pl.slice(),bot:bot,winner:w,solo:solo,lost:lost,tm:tm,c:c});
+  }catch(e){_errLog(e,'_doneRecord')}
+}
+// ── Stap 2: teruglezen en valideren (alleen lezen; schrijft/wist nooit iets, ook niet bij een ongeldig record) ──
+var DONE_TYPES=['x01','501','301','cricket','eliminatie','afgooien','atc','shanghai7','shanghai20','halveit','randomco','bobs27'];
+var DONE_WIN_MS=10000; // zelfde tijdsmarge als _hiSiblings
+function _doneNum(x,lo,hi){return x===undefined||x===null||(typeof x==='number'&&isFinite(x)&&x>=lo&&x<=hi);}
+function _doneBool(x){return x===undefined||x===null||typeof x==='boolean';}
+function _donePerm(arr,target){ // staat target = de elementen van arr, in willekeurige volgorde, met ' & ' aan elkaar?
+  if(!arr.length||arr.length>4)return false;
+  if(arr.length===1)return target===arr[0];
+  for(var i=0;i<arr.length;i++){var rest=arr.slice(0,i).concat(arr.slice(i+1));
+    var pre=arr[i]+' & ';if(target.indexOf(pre)===0&&_donePerm(rest,target.slice(pre.length)))return true;}
+  return false;
+}
+// Geeft een nieuw object {gameType,players,bot,winner,solo,lost,tm,ts,c,winnerHidden} of null. Strings zijn ruwe data: bij weergave _esc gebruiken.
+function _doneRead(){
+  try{
+    var raw=null,r=null;
+    try{raw=localStorage.getItem(DONE_KEY);}catch(e){_errLog(e,'_doneRead');return null;}
+    if(raw==null||raw==='')return null;
+    try{r=JSON.parse(raw);}catch(e){_errLog(e,'_doneRead');return null;}
+    // 1. structuur en versie
+    if(!r||typeof r!=='object'||Array.isArray(r)||r.v!==1)return null;
+    if(typeof r.ts!=='number'||!isFinite(r.ts)||r.ts<=0)return null;
+    if(typeof r.gameType!=='string'||DONE_TYPES.indexOf(r.gameType)<0)return null;
+    if(typeof r.solo!=='boolean'||typeof r.lost!=='boolean'||typeof r.tm!=='boolean')return null;
+    if(!Array.isArray(r.players)||!r.players.length||r.players.length>12)return null;
+    var pl=r.players;
+    for(var i=0;i<pl.length;i++){if(typeof pl[i]!=='string'||!pl[i]||pl[i].length>200||pl.indexOf(pl[i])!==i)return null;}
+    if(r.bot!=null&&(typeof r.bot!=='string'||pl.indexOf(r.bot)<0))return null;
+    if(r.winner!=null&&typeof r.winner!=='string')return null;
+    if((r.solo||r.lost)&&r.winner!=null)return null;
+    if(r.solo&&pl.length!==1)return null;
+    // 2. spelinstellingen
+    var c=r.c;
+    if(!c||typeof c!=='object'||Array.isArray(c)||c.gameType!==r.gameType)return null;
+    if(!_doneNum(c.x01Start,1,100000)||!_doneNum(c.matchN,1,99)||!_doneNum(c.matchSets,1,99)||!_doneNum(c.eliTarget,1,100000))return null;
+    if(!_doneBool(c.doubleOut)||!_doneBool(c.eliDoubleOut))return null;
+    if(c.matchFormat!=null&&(typeof c.matchFormat!=='string'||c.matchFormat.length>20))return null;
+    if(c.teamOf!=null){if(!Array.isArray(c.teamOf)||c.teamOf.length!==pl.length)return null;for(var t=0;t<c.teamOf.length;t++){if(c.teamOf[t]!==0&&c.teamOf[t]!==1)return null;}}
+    if(r.tm&&r.gameType!=='afgooien'&&!c.teamOf)return null;
+    // 3. spelers bestaan nog (de bot heeft nooit een speler)
+    var human=pl.filter(function(n){return n!==r.bot;});
+    if(!human.length)return null;
+    var has=Object.prototype.hasOwnProperty;
+    for(var h=0;h<human.length;h++){if(!has.call(dbCache,human[h])||!dbCache[human[h]]||!Array.isArray(dbCache[human[h]].gameHistory))return null;}
+    // 4. het potje staat nog in de actuele gegevens (zelfde type, binnen de tijdsmarge), per mens precies het dichtstbijzijnde
+    var ent={},corrected=false;
+    for(var k=0;k<human.length;k++){
+      var best=null,bd=1e15,hist=dbCache[human[k]].gameHistory;
+      for(var m=0;m<hist.length;m++){var e=hist[m];
+        if(!e||typeof e!=='object'||e.gameType!==r.gameType||typeof e.ts!=='number')continue;
+        var d=Math.abs(e.ts-r.ts);if(d<=DONE_WIN_MS&&d<bd){bd=d;best=e;}}
+      if(!best)return null; // verwijderd of nooit bewaard
+      ent[human[k]]=best;if(best.corrected)corrected=true;
+    }
+    // 5. winnaar komt overeen met de actuele gegevens; bij een gecorrigeerd potje nooit een (mogelijk verouderde) winnaar tonen
+    var winner=r.winner==null?null:r.winner,hidden=false;
+    if(winner!==null){
+      if(corrected){winner=null;hidden=true;}
+      else{
+        var won=human.filter(function(n){return ent[n].won===true;});
+        if(r.tm){
+          if(!_donePerm(won.length?won:[],winner)&&!(r.bot&&winner===r.bot&&!won.length))return null;
+          if(won.length&&won.length>=human.length)return null;
+        }else{
+          if(winner===r.bot&&r.bot){if(won.length)return null;}
+          else{if(pl.indexOf(winner)<0||won.length!==1||won[0]!==winner)return null;}
+        }
+      }
+    }
+    return {gameType:r.gameType,players:pl.slice(),bot:r.bot==null?null:r.bot,winner:winner,winnerHidden:hidden,solo:r.solo,lost:r.lost,tm:r.tm,ts:r.ts,
+      c:{gameType:c.gameType,x01Start:c.x01Start,doubleOut:c.doubleOut,matchFormat:c.matchFormat,matchN:c.matchN,matchSets:c.matchSets,teamOf:c.teamOf?c.teamOf.slice():null,eliTarget:c.eliTarget,eliDoubleOut:c.eliDoubleOut}};
+  }catch(e){_errLog(e,'_doneRead');return null;}
+}
 // Potje klaar = wissen. Een spelscherm verlaten (Stop, winst, terug naar toernooi) = wissen.
 (function(){
-  var sw=window.showWin;window.showWin=function(){_liveClear();return sw.apply(this,arguments);};
+  var sw=window.showWin;window.showWin=function(){try{_doneRecord(arguments[0],arguments[1],arguments[3]);}catch(e){_errLog(e,'showWinDone')}_liveClear();return sw.apply(this,arguments);};
   var ss=window.showScreen;window.showScreen=function(id){
     var from=_curScreen,r=ss.apply(this,arguments);
     if(_LIVE_RENDER[from]&&!_LIVE_RENDER[id]){if(_liveT){clearTimeout(_liveT);_liveT=null;}_liveClear();}
