@@ -1244,6 +1244,17 @@ select{
 .home-last .hl-btns button{min-height:48px;border-radius:var(--r-lg);border:none;cursor:pointer;touch-action:manipulation;font-weight:800;font-size:var(--fs-body);padding:var(--sp-4) var(--sp-5);background:var(--accent);color:var(--text-on-fill);display:flex;align-items:center;justify-content:center;gap:var(--sp-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-last .hl-btns button.hl-draw{background:var(--card);color:var(--text);border:1px solid var(--border)}
 .home-last .hl-btns button:active{transform:scale(.97)}
+/* Laatst afgerond (stap 5): alleen de kaart op Home; uitsluitend tokens */
+#home-done .home-last{cursor:pointer;touch-action:manipulation;min-width:0;overflow:hidden;transition:transform .15s}
+#home-done .home-last:active{transform:scale(.99)}
+#home-done .home-last:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#home-done .hl-top{margin-bottom:var(--sp-2)}
+#home-done .hl-top b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home-done .hd-set{font-size:var(--fs-small);color:var(--text-muted);overflow-wrap:anywhere}
+#home-done .hd-pl{margin-top:var(--sp-3);font-size:var(--fs-body);color:var(--text);overflow-wrap:anywhere;min-width:0}
+#home-done .hd-win{display:flex;align-items:baseline;gap:var(--sp-4);margin-top:var(--sp-5);padding-top:var(--sp-4);border-top:0.5px solid var(--border);min-width:0}
+#home-done .hd-wl{flex:none;font-size:var(--fs-caption);font-weight:var(--fw-bold);color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
+#home-done .hd-wn{min-width:0;font-family:var(--ff-display);font-weight:var(--fw-bold);font-size:var(--fs-body-lg);color:var(--text);overflow-wrap:anywhere}
 .home-quick-tile:hover{transform:translateY(-2px);background:var(--card);box-shadow:var(--elev-3)}
 .home-quick-tile:active{transform:scale(.97);opacity:.8;transition:transform .06s}
 
@@ -2071,6 +2082,7 @@ video {
 <script>
 var I18N={
 "Verder waar je was": "Pick up where you left off",
+"Laatst afgerond": "Last finished",
 "Lopend potje vervangen?": "Replace current game?",
 "Lopend toernooi vervangen?": "Replace current tournament?",
 "Er staat nog een onafgemaakt potje. Als je doorgaat, wordt dit potje vervangen.": "There is still an unfinished game. If you continue, this game will be replaced.",
@@ -3323,6 +3335,9 @@ function _tr1(n){
     </button>
 
   </div>
+
+  <!-- Kaart voor het laatst afgeronde potje (stap 3a: alleen de lege, verborgen container; vulling volgt in een latere stap) -->
+  <div id="home-done" hidden></div>
 
   </div><!-- /centering wrapper -->
 </div>
@@ -5765,6 +5780,7 @@ function showScreen(id){
   // Pill nav: show on home/stats/leaderboard/history/settings; update active tab
   if(id==='screen-settings'&&typeof showAppVersion==='function')showAppVersion();
   if(id==='screen-home'){try{_renderHomeLast();}catch(e){_errLog(e,'showScreen')}}
+  if(id==='screen-home'){try{_renderHomeDone();}catch(e){_errLog(e,'showScreen')}}
   if(typeof _updSetUI==='function')_updSetUI();
   var _pillScreens=['screen-home','screen-stats','screen-leaderboard','screen-history','screen-settings','screen-setup','screen-trn-setup'];
   var _pn=document.getElementById('pill-nav');
@@ -5841,6 +5857,27 @@ function _renderHomeLast(){
 function homeReplay(i){var x=_homeLastCfg();if(!x)return;if(_ap1Gate(function(){homeReplay(i);}))return;rematchConfig=JSON.parse(JSON.stringify(x.c));_doRematch(i);}
 function homeReplayDraw(){var x=_homeLastCfg();if(!x)return;if(_ap1Gate(homeReplayDraw))return;rematchConfig=JSON.parse(JSON.stringify(x.c));rematch();if(rematchConfig.players.length<=4)setTimeout(_rematchDraw,250);}
 
+// ═══ Laatst afgerond (stap 4): kaart op Home, opent de geschiedenis. Bron is uitsluitend de gevalideerde lezer. ═══
+function homeDoneOpen(){showScreen('screen-history');}
+function _renderHomeDone(){
+  var el=document.getElementById('home-done');if(!el)return;
+  var r=_doneRead();if(!r){el.hidden=true;el.innerHTML='';return;}
+  var h=_homeLastTitle(r.c);
+  // Vaste structuur zonder data; alle dynamische tekst gaat via _esc in een eigen element (geen data in een HTML-string)
+  el.innerHTML='<div class="home-section-label">Laatst afgerond</div><div class="home-last" role="button" tabindex="0" onclick="homeDoneOpen()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();homeDoneOpen();}">'+
+    '<div class="hl-top"><b class="hd-t"></b><small class="hd-ts"></small></div><div class="hd-set"></div><div class="hd-pl"></div></div>';
+  el.querySelector('.hd-t').innerHTML=_esc(h.t);
+  el.querySelector('.hd-ts').innerHTML=_esc(_fmtTs(r.ts));
+  var st=el.querySelector('.hd-set');if(h.sub)st.innerHTML=_esc(h.sub);else st.parentNode.removeChild(st);
+  el.querySelector('.hd-pl').innerHTML=_esc(r.players.join(', '));el.querySelector('.hd-pl');
+  if(r.winner!=null&&!r.winnerHidden&&!r.solo&&!r.lost){ // winner is al door _doneRead gevalideerd; bij solo/uit/gecorrigeerd nooit een winnaarregel
+    var w=document.createElement('div');w.className='hd-win';
+    var l=document.createElement('span');l.className='hd-wl';l.textContent='Winnaar';
+    var g=document.createElement('span');g.className='hd-wn';g.innerHTML=_esc(r.winner);
+    w.appendChild(l);w.appendChild(g);el.querySelector('.home-last').appendChild(w);
+  }
+  el.hidden=false;
+}
 function quickStart(gameId){
   showScreen('screen-setup');
   if(gameId==='501'){selectGame('x01');setX01Score(501);}
@@ -12058,6 +12095,7 @@ function deleteMatchEntry(playerName, index){
   // Update home screen group button state
   setTimeout(updateGroupTile, 100);
   setTimeout(function(){try{_renderHomeLast();}catch(e){_errLog(e,'initApp')}},0); // v252
+  setTimeout(function(){try{_renderHomeDone();}catch(e){_errLog(e,'initApp')}},0);
 })();
 
 // Register service worker for PWA/offline
