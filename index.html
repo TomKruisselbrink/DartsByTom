@@ -8974,6 +8974,7 @@ function _doRematch(startIdx){
   if(c.hiSeq)hiSequence=c.hiSeq.map(function(s){return Object.assign({},s)});
   if(c.eliTarget)eliTarget=c.eliTarget;
   if(c.eliDoubleOut!==undefined)eliDoubleOut=!!c.eliDoubleOut;
+  state.trnMode=false;state.trnMatchCallback=null; // een rematch is altijd een zelfstandig potje: geen oude toernooistatus meenemen
   launchGame(c.gameType,c.players,c.doubleOut,c.matchFormat,c.matchN,c.matchSets,c.x01Start,startIdx||0);
 }
 
