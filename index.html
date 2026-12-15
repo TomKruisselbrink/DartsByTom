@@ -2071,6 +2071,12 @@ video {
 <script>
 var I18N={
 "Verder waar je was": "Pick up where you left off",
+"Lopend potje vervangen?": "Replace current game?",
+"Lopend toernooi vervangen?": "Replace current tournament?",
+"Er staat nog een onafgemaakt potje. Als je doorgaat, wordt dit potje vervangen.": "There is still an unfinished game. If you continue, this game will be replaced.",
+"Er staat nog een toernooi opgeslagen. Als je doorgaat, wordt dit toernooi vervangen.": "A tournament is still saved. If you continue, this tournament will be replaced.",
+"Er staat nog een toernooi opgeslagen met een onafgemaakt potje. Als je doorgaat, worden dit toernooi en dat potje vervangen.": "A tournament is still saved together with an unfinished game. If you continue, this tournament and that game will be replaced.",
+"Vervangen": "Replace",
 "Kies wie begint": "Choose who starts",
 "Opnieuw spelen": "Play again",
 "Killer met levens": "Killer with lives",
@@ -5832,8 +5838,8 @@ function _renderHomeLast(){
       '<button class="hl-draw" onclick="homeReplayDraw()">'+(many?'Kies wie begint':'Loting')+'</button>'
       :'<button onclick="homeReplay(0)">Opnieuw spelen</button>')+'</div></div>';
 }
-function homeReplay(i){var x=_homeLastCfg();if(!x)return;rematchConfig=JSON.parse(JSON.stringify(x.c));_doRematch(i);}
-function homeReplayDraw(){var x=_homeLastCfg();if(!x)return;rematchConfig=JSON.parse(JSON.stringify(x.c));rematch();if(rematchConfig.players.length<=4)setTimeout(_rematchDraw,250);}
+function homeReplay(i){var x=_homeLastCfg();if(!x)return;if(_ap1Gate(function(){homeReplay(i);}))return;rematchConfig=JSON.parse(JSON.stringify(x.c));_doRematch(i);}
+function homeReplayDraw(){var x=_homeLastCfg();if(!x)return;if(_ap1Gate(homeReplayDraw))return;rematchConfig=JSON.parse(JSON.stringify(x.c));rematch();if(rematchConfig.players.length<=4)setTimeout(_rematchDraw,250);}
 
 function quickStart(gameId){
   showScreen('screen-setup');
@@ -7177,6 +7183,7 @@ function startGame(){
   var err=document.getElementById('setup-error');
   if(x01Teams&&_isX01Type(selectedGame)){
     if(setupPlayers.length!==4){err.textContent='Voor 2 tegen 2 heb je precies 4 spelers nodig.';return;}
+    if(_ap1Gate(startGame))return;
     err.textContent='';state.trnMode=false;state.trnMatchCallback=null;state.botPlayerIndex=-1;
     var sp=setupPlayers,ord=[sp[0],sp[2],sp[1],sp[3]],map={0:0,2:1,1:2,3:3};
     var si=(typeof setupStartPlayer==='number'&&setupStartPlayer>=0&&setupStartPlayer<4)?map[setupStartPlayer]:0;
@@ -7192,6 +7199,7 @@ function startGame(){
     if(_cnt.some(function(c){return c===0;})){err.textContent='Elk team heeft minstens één speler nodig.';return;}
   }
   if(selectedGame==='afgooien'&&setupPlayers.length<2){err.textContent='Minimaal 2 spelers nodig.';return;}
+  if(_ap1Gate(startGame))return;
   err.textContent='';
   state.trnMode=false;state.trnMatchCallback=null;
 
@@ -7672,6 +7680,7 @@ function startTournament(){
   if(trnPlayers.length<2){err.textContent='Minimaal 2 spelers nodig.';return;}
   if(trnFormat==='knockout'&&(trnPlayers.length<2)){err.textContent='Minimaal 2 spelers.';return;}
   if(trnFormat==='group'&&trnPlayers.length<trnGroups*2){err.textContent='Te weinig spelers voor '+trnGroups+' groepen.';return;}
+  if(_ap1Gate(startTournament,6))return; // route 6: vóór de eerste wijziging aan trn
   err.textContent='';
 
   trn.format=trnFormat;trn.doubleOut=trnDoubleOut;trn.bestOf=trnBO;trn.numGroups=trnGroups;
@@ -7859,6 +7868,7 @@ function trnFlipCoin(){
 }
 function trnConfirmStart(){
   if(_trnStartIdx===null||document.getElementById('trn-start-go').style.pointerEvents==='none')return;
+  if(_ap1Gate(trnConfirmStart))return; // route 5: vóór het sluiten van het startvenster en het leegmaken van _trnStart*
   document.getElementById('trn-start-modal').style.display='none';
   var match=_trnStartMatch,cb=_trnStartCallback,startIdx=_trnStartIdx;
   _trnStartMatch=null;_trnStartCallback=null;_trnStartIdx=null;
@@ -8918,6 +8928,7 @@ function saveRematchConfig(){
 // Rematch: eerst kiezen wie begint (zelf kiezen of loting) (v200)
 function rematch(){
   if(!rematchConfig)return;
+  if(_ap1Gate(rematch))return; // route 4: op het winscherm is darts_live al gewist (showWin), dus normaal geen vraag
   var c=rematchConfig;
   if(!c.players||c.players.length<2){_doRematch(0);return;}
   var html='<div class="rm-list">'+c.players.map(function(n,i){
@@ -13453,6 +13464,70 @@ function _liveDescribe(s){
   var extra='';
   if(s.screen==='screen-game'&&st.scores)extra=st.players.map(function(n,i){return _esc(n)+' '+st.scores[i];}).join(' · ');
   return {title:lbl+(st.trnMode?' · toernooi':''),names:names.map(_esc).join(', '),extra:extra,time:hm};
+}
+// ═══ AP1: bewaarde stand vóór een start (route 1 = startGame) ═══
+// _ap1Classify leest alleen (geen _liveClear/_trnClear, niets schrijven). Criteria gelijk aan _liveOffer.
+// S1 vrij potje · S2 toernooi-leg bij actief opgeslagen toernooi · S3 toernooi niet afgerond · S5 toernooi aantoonbaar afgerond
+// S7 niets/verlopen/onleesbaar · S8 toernooi-leg zonder actief opgeslagen toernooi. (S4 = S2 + route 6; S6 = S3 bij een potjesstart.)
+function _trnProvenDone(t){
+  try{
+    if(!t)return false;
+    if(t.format==='knockout'||(t.format==='group'&&t.phase!=='group')){
+      var b=t.bracket;if(!b||!b.length)return false;
+      var f=b[b.length-1];return !!(f&&f.length===1&&f[0].done);
+    }
+    if(t.format==='roundrobin'){
+      if(t.rrPhase!=='playoff')return false;
+      var m=t.rrPlayoffMatches;return !!(m&&m.length>0&&m.every(function(x){return x.done;}));
+    }
+  }catch(e){_errLog(e,'_trnProvenDone')}
+  return false;
+}
+// Eén leesronde (alleen lezen) voor alle routes: geldige potje-stand (live), of die een toernooi-leg is (leg), geldig actief toernooi (trnActive).
+function _ap1Read(){
+  var s=null,t=null,now=Date.now();
+  try{s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');}catch(e){_errLog(e,'_ap1Classify');s=null;}
+  try{t=JSON.parse(localStorage.getItem(TRN_KEY)||'null');}catch(e){_errLog(e,'_ap1Classify');t=null;}
+  var liveOk=!!(s&&typeof s==='object'&&s.ts&&now-s.ts<=LIVE_MAX_AGE&&_LIVE_RENDER[s.screen]&&s.state);
+  var trnOk=!!(t&&typeof t==='object'&&t.ts&&now-t.ts<=LIVE_MAX_AGE*3&&t.trn&&t.trn.format);
+  return {liveOk:liveOk,leg:!!(liveOk&&s.state.trnMode&&s.trn),trnOk:trnOk,trnActive:trnOk&&!_trnProvenDone(t.trn)};
+}
+function _ap1Classify(){
+  var r=_ap1Read();
+  if(r.liveOk)return r.leg?(r.trnActive?'S2':'S8'):'S1';
+  if(r.trnOk)return r.trnActive?'S3':'S5';
+  return 'S7';
+}
+// Route 6 (toernooi starten): 'combo' = S4 (actief toernooi + lopende toernooi-leg), 'toernooi' = S3 (of vrij potje + actief toernooi; het potje blijft staan),
+// 'potje' = S8 (leg zonder actief toernooi), anders null (S5, S6/S7, vrij potje zonder toernooi).
+function _ap1Route6(){
+  var r=_ap1Read();
+  if(r.leg)return r.trnActive?'combo':'potje';
+  return r.trnActive?'toernooi':null;
+}
+var _ap1Confirmed=false;
+var _AP1_TXT={
+  potje:['Lopend potje vervangen?','Er staat nog een onafgemaakt potje. Als je doorgaat, wordt dit potje vervangen.'],
+  toernooi:['Lopend toernooi vervangen?','Er staat nog een toernooi opgeslagen. Als je doorgaat, wordt dit toernooi vervangen.'],
+  combo:['Lopend toernooi vervangen?','Er staat nog een toernooi opgeslagen met een onafgemaakt potje. Als je doorgaat, worden dit toernooi en dat potje vervangen.']
+};
+// Routes 1–5 (zonder 2e argument): vraagt alleen bij S1, S2, S8 (potje-tekst). Route 6 (route===6): S3 toernooi, S4 combo, S8 potje.
+// Geeft true terug als er gevraagd wordt (de aanroeper stopt dan). "Vervangen" zet een eenmalig geheugenteken en roept dezelfde
+// startactie opnieuw aan; binnen die synchrone aanroep vraagt geen volgende gate nog eens. Route 6 wist bij combo/potje ook de oude toernooi-leg
+// (darts_live), anders blijft die staan en komt hij bij een koude start terug als "Potje hervatten?" (O1).
+function _ap1Gate(cont,route){
+  if(_ap1Confirmed)return false; // binnen één bevestigde startactie (synchroon) vraagt een volgende gate in dezelfde keten niet nog eens
+  var kind;
+  if(route===6)kind=_ap1Route6();
+  else{var k=_ap1Classify();kind=(k==='S1'||k==='S2'||k==='S8')?'potje':null;}
+  if(!kind)return false;
+  _askConfirm(_AP1_TXT[kind][0],_AP1_TXT[kind][1],'Vervangen',true,function(){
+    if(route===6&&(kind==='combo'||kind==='potje'))_liveClear();
+    _ap1Confirmed=true;
+    try{cont();}catch(e){_errLog(e,'_ap1Gate')}
+    _ap1Confirmed=false;
+  },'Annuleren');
+  return true;
 }
 function _liveOffer(){
   var s=null,t=null;

@@ -20,7 +20,7 @@ for (const g of games) {
   await p.waitForTimeout(Math.round((700)*K));
   // via de rematch-knop: Zelf kiezen (index 2) en Loting (Math.random → index 1)
   for (const [how, idx] of [['kies', 2], ['loting', 1]]) {
-    await p.evaluate(() => { document.querySelectorAll('.ask-ov,#fin-ov').forEach(e => e.remove()); saveRematchConfig(); rematch(); });
+    await p.evaluate(() => { document.querySelectorAll('.ask-ov,#fin-ov').forEach(e => e.remove()); saveRematchConfig(); localStorage.removeItem('darts_live'); /* zoals showWin op het winscherm */ rematch(); });
     await p.waitForTimeout(Math.round((200)*K));
     if (how === 'kies') await p.evaluate(i => document.querySelector('#game-sheet .rm-pl[data-i="' + i + '"]').click(), idx);
     else await p.evaluate(i => { const r = Math.random; Math.random = () => (i + 0.5) / 3; _rematchDraw(); Math.random = r; }, idx);

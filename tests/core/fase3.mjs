@@ -32,16 +32,37 @@ await S.t('oefenspellen liggend 1280×800 en 1366×768: invoer rechts, doel link
   }
   ok(!bad.length, bad.join(' | '));
 });
-await S.t('verder waar je was: na een potje op het beginscherm, één tik start hetzelfde spel met gekozen beginner', async () => {
+await S.t('laatste potje opnieuw: met een bewaard onafgemaakt potje vraagt AP1 eerst (Annuleren = alles intact, Vervangen = precies één nieuwe start)', async () => {
+  // Sinds AP1 (route 2) staat er na het herladen een onafgemaakt potje in darts_live; dat blijft bewust staan (niet wissen):
+  // de tik op de beginner moet dan eerst "Lopend potje vervangen?" vragen.
   const { p, errs } = await page(b, { db: DB('Tom', 'Henk'), fast: 10, seedOnce: true }); await open(p, 500);
   eq(await p.evaluate(() => document.getElementById('home-last').hidden), true, 'verborgen zonder vorig spel');
   await p.evaluate(() => { launchGame('501', ['Tom', 'Henk'], false, 'bestof', 3, 1, 301, 0); }); await wait(200);
-  await p.reload(); await wait(700); await p.evaluate(() => { try { closeGameSheet(); _liveDiscard && _liveDiscard(); } catch (e) {} showScreen('screen-home'); }); await wait(200);
+  await p.reload(); await wait(700); await p.evaluate(() => { try { closeGameSheet(); } catch (e) {} showScreen('screen-home'); }); await wait(200);
   const r = await p.evaluate(() => { const el = document.getElementById('home-last'); return { hid: el.hidden, t: el.innerText, btn: [...el.querySelectorAll('.hl-btns button')].map(x => x.textContent.trim()) }; });
   ok(!r.hid, 'kaart zichtbaar'); ok(/301/.test(r.t) && /Single out/.test(r.t) && /Best of 3/.test(r.t), 'titel: ' + r.t.replace(/\n/g, ' | ')); eq(r.btn, ['Tom', 'Henk', 'Loting'], 'knoppen');
-  await p.evaluate(() => [...document.querySelectorAll('#home-last .hl-btns button')][1].click()); await wait(250);
+  const LIVE0 = await p.evaluate(() => localStorage.getItem('darts_live')); ok(!!LIVE0 && JSON.parse(LIVE0).state.players.join() === 'Tom,Henk', 'er staat een onafgemaakt potje (301) in darts_live');
+  await p.evaluate(() => { document.querySelectorAll('.ask-ov').forEach(e => e.remove()); window.__n = 0; window.__o = window.__o || { launchGame }; launchGame = function () { __n++; return __o.launchGame.apply(this, arguments); }; });
+  const ASK = () => p.evaluate(() => { const o = document.querySelectorAll('.ask-ov'); const f = o[0]; return f ? { n: o.length, t: f.querySelector('.ask-t').textContent, s: f.querySelector('.ask-s').textContent, no: f.querySelector('.ask-no').textContent, yes: f.querySelector('.ask-yes').textContent } : null; });
+  const SNAP = () => p.evaluate(() => JSON.stringify({ live: localStorage.getItem('darts_live'), scr: _curScreen, rc: rematchConfig, st: state.players, sc: state.scores, last: localStorage.getItem('darts_last_config') }));
+  const TXT = { n: 1, t: 'Lopend potje vervangen?', s: 'Er staat nog een onafgemaakt potje. Als je doorgaat, wordt dit potje vervangen.', no: 'Annuleren', yes: 'Vervangen' };
+  const HENK = () => p.evaluate(() => [...document.querySelectorAll('#home-last .hl-btns button')][1].click());
+  // 1. tik op Henk → vraag, nog geen start
+  const s0 = await SNAP(); await HENK(); await wait(250);
+  eq(await ASK(), TXT, 'AP1-vraag'); eq(await p.evaluate(() => __n), 0, 'nog geen start'); eq(await SNAP(), s0, 'niets gewijzigd vóór het antwoord');
+  // 2. Annuleren → alles intact, geen start
+  await p.evaluate(() => document.querySelector('.ask-no').click()); await wait(400);
+  eq(await ASK(), null, 'dialoog weg'); eq(await p.evaluate(() => __n), 0, 'geen start na Annuleren');
+  eq(await p.evaluate(() => localStorage.getItem('darts_live')), LIVE0, 'darts_live byte-gelijk na Annuleren'); eq(await SNAP(), s0, 'state, scherm, rematchConfig en darts_last_config intact');
+  eq(await p.evaluate(() => _curScreen), 'screen-home', 'nog op Home');
+  // 3. opnieuw tikken, nu Vervangen → precies één start, geen tweede vraag, nieuw potje
+  await HENK(); await wait(250); eq((await ASK()).t, TXT.t, 'tweede vraag');
+  await p.evaluate(() => document.querySelector('.ask-yes').click()); await wait(500);
+  eq(await p.evaluate(() => __n), 1, 'launchGame precies één keer'); eq(await ASK(), null, 'geen tweede vraag');
   const g = await p.evaluate(() => ({ scr: _curScreen, gt: state.gameType, st: state.x01Start, cur: state.players[state.currentPlayer], fmt: state.matchFormat, n: state.matchN, dbl: state.doubleOut }));
-  eq(g, { scr: 'screen-game', gt: '501', st: 301, cur: 'Henk', fmt: 'bestof', n: 3, dbl: false }, 'gestart');
+  eq(g, { scr: 'screen-game', gt: '501', st: 301, cur: 'Henk', fmt: 'bestof', n: 3, dbl: false }, 'gestart: hetzelfde spel met Henk als beginner');
+  const L1 = await p.evaluate(() => JSON.parse(localStorage.getItem('darts_live'))); ok(L1 && L1.state.players.join() === 'Tom,Henk' && L1.state.currentPlayer === 1, 'darts_live = het nieuwe potje (Henk begint)');
+  ok(JSON.stringify(L1) !== LIVE0, 'het oude potje is vervangen');
   if (errs.length) throw new Error('pageerror ' + errs[0]); await p.close();
 });
 await S.t('verder waar je was: verwijderde speler = geen kaart; rare naam veilig; Engels', async () => {
