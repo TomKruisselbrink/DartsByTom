@@ -15,7 +15,7 @@ const fnAt = []; { let cur = '(top)'; lines.forEach((l, i) => { const m = l.matc
 const start = lines.findIndex(l => /var I18N_PATTERNS\s*=/.test(l)) + 1;
 const norm = e => e.trim().replace(/\s+/g, ' ').replace(/\\'/g, "'");
 // Altijd veilig: escapers, en uitdrukkingen die aantoonbaar getal/boolean opleveren.
-const ESC = [/^\(?_esc\(/, /^\(?_ue\(/];
+const ESC = [/^\(?_esc\(/, /^\(?_ue\(/, /^\(?_nm\(/]; // _nm(x) = _esc(x) in een span.notranslate (Stap 10)
 const NUMLIKE = [
   /^\(?(Math\.\w+|Number|parseInt|parseFloat|isFinite)\(/, // getal
   /\.toFixed\(\d\)\)?$/,                                       // getal
@@ -55,7 +55,7 @@ for (let i = start; i < lines.length; i++) {
     [/(?:^|[=(,:?]|return)\s*([A-Za-z_$][\w$.]*(?:\[[^\]'"]*\])*(?:\([^()'"]*\))?)\s*\+\s*'/g, (l, m) => /^[^']*<\/?[a-zA-Z]/.test(l.slice(m.index + m[0].length, m.index + m[0].length + 120))],
   ];
   for (const [re, isHtml] of edge) { let m2; re.lastIndex = 0;
-    while ((m2 = re.exec(l))) { const e = norm(m2[1]); if (/^(var|return|_esc|_ue)\b/.test(e) || SAFE.some(r => r.test(e))) continue; if (!isHtml(l, m2)) continue;
+    while ((m2 = re.exec(l))) { const e = norm(m2[1]); if (/^(var|return|_esc|_ue|_nm)\b/.test(e) || SAFE.some(r => r.test(e))) continue; if (!isHtml(l, m2)) continue;
       const key = 'rand:' + fnAt[i] + '|' + e; if (key in allow.html) continue; out.html.push({ line: i + 1, expr: e, key }); } }
 }
 const uniq = a => [...new Map(a.map(x => [x.key, x])).values()];
