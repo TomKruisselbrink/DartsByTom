@@ -1239,11 +1239,16 @@ select{
 .home-last .hl-top b{font-size:var(--fs-body-lg);color:var(--text);font-family:var(--ff-display);font-weight:var(--fw-bold);letter-spacing:.01em}
 .home-last .hl-top small{font-size:var(--fs-caption);color:var(--text-muted);white-space:nowrap}
 .home-last .hl-sub{font-size:var(--fs-small);color:var(--text-muted);margin-bottom:var(--sp-5)}
+.home-last .hl-sub .hl-game{color:var(--text);font-weight:var(--fw-bold)}
 .home-last .hl-q{font-size:var(--fs-caption);font-weight:var(--fw-bold);color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--sp-3)}
 .home-last .hl-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--sp-4)}
 .home-last .hl-btns button{min-height:48px;border-radius:var(--r-lg);border:none;cursor:pointer;touch-action:manipulation;font-weight:800;font-size:var(--fs-body);padding:var(--sp-4) var(--sp-5);background:var(--accent);color:var(--text-on-fill);display:flex;align-items:center;justify-content:center;gap:var(--sp-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-last .hl-btns button.hl-draw{background:var(--card);color:var(--text);border:1px solid var(--border)}
 .home-last .hl-btns button:active{transform:scale(.97)}
+#home-last .home-last{min-width:0}
+#home-last .hl-sub{overflow-wrap:anywhere}
+#home-last .hl-btns{grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr))}
+#home-last .hl-btns button{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center;text-overflow:clip}
 /* Laatst afgerond (stap 5): alleen de kaart op Home; uitsluitend tokens */
 #home-done .home-last{cursor:pointer;touch-action:manipulation;min-width:0;overflow:hidden;transition:transform .15s}
 #home-done .home-last:active{transform:scale(.99)}
@@ -2081,8 +2086,8 @@ video {
 <body>
 <script>
 var I18N={
-"Verder waar je was": "Pick up where you left off",
 "Laatst afgerond": "Last finished",
+"Laatste potje opnieuw": "Play last game again",
 "Lopend potje vervangen?": "Replace current game?",
 "Lopend toernooi vervangen?": "Replace current tournament?",
 "Er staat nog een onafgemaakt potje. Als je doorgaat, wordt dit potje vervangen.": "There is still an unfinished game. If you continue, this game will be replaced.",
@@ -3296,7 +3301,7 @@ function _tr1(n){
     <div class="home-hero-title">Darts by Tom</div>
   </div>
 
-  <!-- Verder waar je was (v252): laatste spel met dezelfde spelers in één tik -->
+  <!-- Laatste potje opnieuw (v252, O4: voorheen "Verder waar je was"): laatste spel met dezelfde spelers in één tik -->
   <div id="home-last" hidden></div>
 
   <!-- Primary actions -->
@@ -5826,7 +5831,7 @@ function showScreen(id){
 // ═══════════════════════════════════════════
 // FREE GAME SETUP
 // ═══════════════════════════════════════════
-// ═══ Verder waar je was (v252, roadmap fase 3) ═══
+// ═══ Laatste potje opnieuw (v252, roadmap fase 3; O4: voorheen "Verder waar je was") ═══
 function _homeLastCfg(){
   var x=null;try{x=JSON.parse(localStorage.getItem('darts_last_config')||'null');}catch(e){_errLog(e,'_homeLastCfg');}
   var c=x&&x.c;if(!c||!Array.isArray(c.players)||!c.players.length||!c.gameType||!GAME_TYPE_LABELS[c.gameType])return null;
@@ -5847,9 +5852,9 @@ function _renderHomeLast(){
   var x=_homeLastCfg();if(!x){el.hidden=true;el.innerHTML='';return;}
   var c=x.c,h=_homeLastTitle(c);el.hidden=false;
   var many=c.players.length>4;
-  el.innerHTML='<div class="home-section-label">Verder waar je was</div><div class="home-last">'+
-    '<div class="hl-top"><b>'+_esc(h.t)+'</b><small>'+_esc(_fmtTs(x.ts))+'</small></div>'+
-    '<div class="hl-sub">'+(h.sub?_esc(h.sub)+' · ':'')+_esc(c.players.join(', '))+'</div>'+
+  el.innerHTML='<div class="home-section-label">Nieuw spel</div><div class="home-last">'+
+    '<div class="hl-top"><b>Laatste potje opnieuw</b><small>'+_esc(_fmtTs(x.ts))+'</small></div>'+
+    '<div class="hl-sub"><span class="hl-game">'+_esc(h.t)+'</span> · '+(h.sub?'<span class="hl-set">'+_esc(h.sub)+'</span> · ':'')+_nm(c.players.join(', '))+'</div>'+
     (c.players.length>1?'<div class="hl-q">Wie begint?</div>':'')+
     '<div class="hl-btns">'+(c.players.length>1?(many?'':c.players.map(function(n,i){return '<button class="notranslate" onclick="homeReplay('+i+')">'+_esc(n)+'</button>';}).join(''))+
       '<button class="hl-draw" onclick="homeReplayDraw()">'+(many?'Kies wie begint':'Loting')+'</button>'
@@ -8960,7 +8965,7 @@ function saveRematchConfig(){
     hiSeq:state.hiSeq?state.hiSeq.map(function(s){return Object.assign({},s)}):null,
     eliTarget:state.eliTarget,eliDoubleOut:state.eliDoubleOut
   };
-  // v252: bewaren voor "Verder waar je was" op het beginscherm (alleen instellingen, geen spelgegevens)
+  // v252: bewaren voor "Laatste potje opnieuw" op het beginscherm (alleen instellingen, geen spelgegevens)
   if(!state.trnMode)_lsSet('darts_last_config',{c:rematchConfig,ts:Date.now()});
 }
 // Rematch: eerst kiezen wie begint (zelf kiezen of loting) (v200)

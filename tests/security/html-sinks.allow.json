@@ -374,7 +374,7 @@
   "ecOpen|(canWin?' en de winnaar.':'.'):'Wie heeft er gewonnen?')": "alleen vaste tekst uit de code",
   "ecOpen|rows": "door de code opgebouwde HTML; namen en waarden daarin via _esc",
   "_errRender|b.length": "lengte van een array (getal)",
-  "_renderHomeLast|(h.sub?_esc(h.sub)": "ge-escapete ondertitel of vaste tekst",
+  "_renderHomeLast|(h.sub?'<span class=\"hl-set\">'+_esc(h.sub)": "ge-escapete ondertitel of vaste tekst",
   "_renderPlayersList|(nk?'<span class=\"notranslate sp-nk\">'+_esc(nk)": "codeconstante of vast label uit de code",
   "openAcctSheet|names.map(function(n){return '<option class=\"notranslate\" value=\"'+_esc(n)": "getal: berekend door de code of uit de spelstatus van het lopende potje (state), niet uit opgeslagen of binnengekomen data",
   "openFriendSheet|locals.filter(function(n){return n!==me&&(!L[n]||L[n].uid===uid);}).map(function(n){return '<option class=\"notranslate\" value=\"'+_esc(n)": "getal: berekend door de code of uit de spelstatus van het lopende potje (state), niet uit opgeslagen of binnengekomen data",

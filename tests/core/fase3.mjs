@@ -70,7 +70,7 @@ await S.t('verder waar je was: verwijderde speler = geen kaart; rare naam veilig
   const cfg = { c: { players: [X, 'Henk'], gameType: 'cricket', botName: null, doubleOut: true, matchN: 1, matchSets: 1, matchFormat: 'firstto', x01Start: 501 }, ts: Date.now() };
   const { p, errs } = await page(b, { db: DB(X, 'Henk'), ls: { darts_last_config: JSON.stringify(cfg), lang: 'en' }, fast: 10 }); await open(p, 700);
   const r = await p.evaluate(() => { const el = document.getElementById('home-last'); return { hid: el.hidden, t: el.innerText, inj: !!el.querySelector('b b, .hl-btns b') }; });
-  ok(!r.hid, 'zichtbaar'); ok(/Pick up where you left off/i.test(r.t) && /Who starts/i.test(r.t), 'Engels: ' + r.t.replace(/\n/g, ' | ')); ok(r.t.includes(X), 'naam als tekst'); ok(!r.inj, 'geen HTML uit naam');
+  ok(!r.hid, 'zichtbaar'); ok(/^New game\b/i.test(r.t) && /Play last game again/i.test(r.t) && /Who starts/i.test(r.t) && !/Pick up where you left off/i.test(r.t), 'Engels (O4: groepslabel New game, titel Play last game again): ' + r.t.replace(/\n/g, ' | ')); ok(r.t.includes(X), 'naam als tekst'); ok(!r.inj, 'geen HTML uit naam');
   await p.evaluate(n => { delete dbCache[n]; _renderHomeLast(); }, X); eq(await p.evaluate(() => document.getElementById('home-last').hidden), true, 'verborgen na verwijderen');
   if (errs.length) throw new Error('pageerror ' + errs[0]); await p.close();
 });
