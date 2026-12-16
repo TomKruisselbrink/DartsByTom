@@ -31,8 +31,8 @@ for (const lang of ['nl', 'en']) for (const [w, h] of SIZES) for (const n of [2,
   ok(!r.n, r.n + ' afwijkingen, bv. ' + r.bad.join(' | '));
   if (errs.length) throw new Error('pageerror ' + errs[0]); await p.close();
 });
-await S.t('tablet staand 768×1024 en liggend < 1000 px (900×600): ook geen overloop; vak groeit niet voorbij 54 px lettergrootte', async () => {
-  for (const [w, h] of [[768, 1024], [900, 600]]) {
+await S.t('liggend < 1000 px (900×600): ook geen overloop; vak groeit niet voorbij 54 px lettergrootte (tablet staand: route in de kaart, zie x01-tablet-staand)', async () => {
+  for (const [w, h] of [[900, 600]]) {
     const { p } = await page(b, { db: DB('Tom', 'Henk'), viewport: { width: w, height: h }, fast: 10 }); await open(p, 500);
     const r = await p.evaluate(SCAN, ['Tom', 'Henk']); ok(!r.n, w + ': ' + r.bad.join(' | '));
     const f = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#checkout-strip .co-big')).fontSize)); ok(f <= 54.01, 'lettergrootte ' + f);

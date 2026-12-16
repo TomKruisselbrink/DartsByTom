@@ -39,8 +39,8 @@ const MEET = () => {
 const NOANIM = '*,*::before,*::after{transition:none!important;animation:none!important}'; // scorerol en dekking niet halverwege meten
 const pg = await page(b, { viewport: { width: 1920, height: 1080 } }); const p = pg.p; await open(p, 700); await p.addStyleTag({ content: NOANIM });
 
-await T.t('telefoon en tablet staand: geen route in de kaart, uitgooivak zoals voorheen, Stats/Stop in de kop', async () => {
-  for (const [w, h] of [[390, 844], [768, 1024]]) {
+await T.t('telefoon: geen route in de kaart, uitgooivak zoals voorheen, Stats/Stop in de kop (tablet staand: zie x01-tablet-staand)', async () => {
+  for (const [w, h] of [[390, 844], [699, 1000]]) {
     await p.setViewportSize({ width: w, height: h }); await p.evaluate(L(2)); await wait(150);
     const r = await p.evaluate(() => ({ route: !!document.querySelector('#sb-players .x-route') && getComputedStyle(document.querySelector('#sb-players .x-route')).display, strip: getComputedStyle(document.getElementById('checkout-strip')).display, nocq: document.documentElement.classList.contains('x01-nocq') }));
     eq([r.route, r.strip, r.nocq], ['none', 'flex', false], `${w}×${h}`);

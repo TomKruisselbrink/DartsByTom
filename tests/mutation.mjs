@@ -68,6 +68,19 @@ const MUT = [
   { name: 'X01-uitgooiroute: lettergrootte weer alleen op hoogte (loopt op 393 px buiten het vak)', find: '.co-big{font-size:clamp(15px,min(34cqh,calc((100cqw - 30px) / 9.6)),54px)}', repl: '.co-big{font-size:clamp(15px,34cqh,54px)}', only: 'core/x01-checkout-breedte' },
   { name: 'X01-spelerskaart: route van wie wacht weer 12 px (niet groter)', find: '#sb-players:not(.x-compact) .co-hint > span{font-size:clamp(12px,calc((50vw - 92px) / 7.03),16px) !important;padding:1px 4px !important}', repl: '#sb-players .nope{}', only: 'core/x01-checkout-breedte' },
   { name: 'X01-spelerskaart: route van wie wacht zonder breedtegrens (wordt afgesneden)', find: 'clamp(12px,calc((50vw - 92px) / 7.03),16px)', repl: '16px', only: 'core/x01-checkout-breedte' },
+  // 4D-1c stap 2: X01 op tablet staand
+  { name: 'X01 tablet staand: blok geldt niet meer vanaf 700 px (tablet houdt de telefoonopstelling)', find: '@media (orientation:portrait) and (min-width:700px) and (min-height:880px){', repl: '@media (orientation:portrait) and (min-width:5000px) and (min-height:880px){', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: blok geldt ook op de telefoon (vanaf 600 px)', find: '@media (orientation:portrait) and (min-width:700px) and (min-height:880px){', repl: '@media (orientation:portrait) and (min-width:360px) and (min-height:880px){', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: 3 spelers weer als baan i.p.v. tegel (B1)', find: 'html:not(.x01-nocq) #screen-game #sb-players.x-compact .x-card{--p-score:min(50cqh,60cqw)', repl: 'html:not(.x01-nocq) #screen-game #sb-players.x-compact:not([data-n="3"]) .x-card{--p-score:min(50cqh,60cqw)', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: label UITGOOI bij banen weer verborgen', find: '</head>', repl: '<style>@media (orientation:portrait){#screen-game #sb-players:not(.x-compact) .x-route .x-co-lbl{display:none!important}}</style></head>', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: gem. valt weg bij 4 spelers (alleen 5–6 mag)', find: '@container (max-height:132px){', repl: '@container (max-height:9999px){', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: gem. valt nooit weg (route overlapt gem. bij 5–6 spelers)', find: '@container (max-height:132px){', repl: '@container (max-height:1px){', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: dock weer zo groot als liggend (toetsen 13vh)', find: '.x01-pad .btn{height:clamp(52px,5.8vh,72px);', repl: '.x01-pad .btn{height:clamp(56px,13vh,160px);', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: rijafstand tegel weer in cqh (route valt buiten de kaart)', find: 'row-gap:clamp(1px,.35vh,6px);', repl: 'row-gap:clamp(2px,1cqh,10px);', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: terugval zonder containermaten krijgt ook de nieuwe opstelling', find: 'html:not(.x01-nocq) #screen-game.active{display:grid', repl: '#screen-game.active{display:grid', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: grens 880 → 860 (laagste staande afmeting krijgt overlap)', find: '(min-width:700px) and (min-height:880px){', repl: '(min-width:700px) and (min-height:860px){', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: lange naam krijgt weer een scorecap', find: '.x-long{--p-name:', repl: '.x-long{--p-score:min(26cqh,60cqw);--p-name:', only: 'core/x01-tablet-staand' },
+  { name: 'X01 tablet staand: naam mag weer buiten de tegel lopen (24×W)', find: '.x-name{flex-wrap:nowrap;line-height:1}', repl: '.x-name{flex-wrap:wrap;line-height:1.1}', only: 'core/x01-tablet-staand' },
 ];
 const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); let bad = 0;
 for (const m of MUT) {
