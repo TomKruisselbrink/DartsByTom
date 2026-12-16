@@ -81,6 +81,10 @@ const MUT = [
   { name: 'X01 tablet staand: grens 880 → 860 (laagste staande afmeting krijgt overlap)', find: '(min-width:700px) and (min-height:880px){', repl: '(min-width:700px) and (min-height:860px){', only: 'core/x01-tablet-staand' },
   { name: 'X01 tablet staand: lange naam krijgt weer een scorecap', find: '.x-long{--p-name:', repl: '.x-long{--p-score:min(26cqh,60cqw);--p-name:', only: 'core/x01-tablet-staand' },
   { name: 'X01 tablet staand: naam mag weer buiten de tegel lopen (24×W)', find: '.x-name{flex-wrap:nowrap;line-height:1}', repl: '.x-name{flex-wrap:wrap;line-height:1.1}', only: 'core/x01-tablet-staand' },
+  // 4D-1d: X01-onderblad (H2 + K12)
+  { name: 'X01 onderblad: tekst in het statistiekenblad weer 10 px (K12)', find: '<div class="notranslate" style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;white-space:nowrap', repl: '<div class="notranslate" style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;white-space:nowrap', only: 'core/x01-onderblad' },
+  { name: 'X01 onderblad: zwevende spelbalk komt in X01 terug en bedekt het blad (H2)', find: "if(_inGame&&id!=='screen-game')gb.classList.add('show')", repl: "if(_inGame)gb.classList.add('show')", only: 'core/x01-onderblad' },
+  { name: 'X01 onderblad: onderpadding weer 96 px (lege ruimte onder de laatste rij)', find: '#x01-stats-sheet .x01-sheet-panel{padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--sp-12))}', repl: '#x01-stats-sheet .x01-sheet-panel{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}', only: 'core/x01-onderblad' },
 ];
 const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); let bad = 0;
 for (const m of MUT) {
