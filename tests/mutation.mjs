@@ -65,6 +65,9 @@ const MUT = [
   { name: 'D5: toernooikaart weer terracotta (knop Hervatten)', find: '#home-resume .home-last.hr-trn .hl-btns button:not(.hl-draw){background:var(--hit)}', repl: '', only: 'core/home-resume' },
   { name: 'D5: toernooi-opzet toont gekozen spelers niet meer (geen herrender van de chips)', find: "renderKnownNames('#trn-known-names'); // zoals renderSetupPlayers", repl: "// zoals renderSetupPlayers", only: 'core/home-resume' },
   { name: 'D5: gekozen speler in toernooi-opzet weer terracotta', find: '#screen-trn-setup .known-name-btn.known-name-active{background:var(--hit-soft);border-color:var(--hit);color:var(--hit-text)}', repl: '', only: 'core/home-resume' },
+  { name: 'X01-uitgooiroute: lettergrootte weer alleen op hoogte (loopt op 393 px buiten het vak)', find: '.co-big{font-size:clamp(15px,min(34cqh,calc((100cqw - 30px) / 9.6)),54px)}', repl: '.co-big{font-size:clamp(15px,34cqh,54px)}', only: 'core/x01-checkout-breedte' },
+  { name: 'X01-spelerskaart: route van wie wacht weer 12 px (niet groter)', find: '#sb-players:not(.x-compact) .co-hint > span{font-size:clamp(12px,calc((50vw - 92px) / 7.03),16px) !important;padding:1px 4px !important}', repl: '#sb-players .nope{}', only: 'core/x01-checkout-breedte' },
+  { name: 'X01-spelerskaart: route van wie wacht zonder breedtegrens (wordt afgesneden)', find: 'clamp(12px,calc((50vw - 92px) / 7.03),16px)', repl: '16px', only: 'core/x01-checkout-breedte' },
 ];
 const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); let bad = 0;
 for (const m of MUT) {

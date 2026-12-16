@@ -347,9 +347,12 @@ body::before{
 #x01-mid{flex:1 1 0;min-height:48px;container-type:size;display:flex;align-items:center;justify-content:center;padding:var(--sp-1) 0 var(--sp-3)}
 #checkout-strip{box-sizing:border-box;width:100%;max-height:100%;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,5cqh,14px);padding:clamp(8px,8cqh,22px) 12px;background:rgba(62,123,79,.14);border:1px solid rgba(143,203,156,.25);border-radius:18px}
 #checkout-strip .co-lbl{font-size:clamp(11px,7cqh,17px);font-weight:800;letter-spacing:.12em;text-transform:uppercase}
-#checkout-strip .co-row{display:flex;align-items:center;justify-content:center;gap:clamp(2px,2cqh,8px);flex-wrap:nowrap}
-#checkout-strip .co-big{display:inline-flex;align-items:center;color:var(--text-on-fill);font-weight:800;white-space:nowrap;letter-spacing:.02em;font-size:clamp(15px,26cqh,54px);padding:.18em .55em;border-radius:var(--r-pill);line-height:1.05}
-#checkout-strip .co-arr{color:var(--text-muted);font-size:clamp(14px,14cqh,30px);font-weight:300}
+/* breedtegrens: de route (3 pijlen, max. ≈ 9,3 em breed) mag nooit breder worden dan het vak; op hogere telefoons (≥ 393 px) bepaalde alleen de hoogte (cqh) de maat */
+#checkout-strip .co-row{display:flex;align-items:center;justify-content:center;gap:clamp(2px,min(2cqh,calc((100cqw - 30px) / 125)),8px);flex-wrap:nowrap;max-width:100%}
+#checkout-strip .co-big{display:inline-flex;align-items:center;color:var(--text-on-fill);font-weight:800;white-space:nowrap;letter-spacing:.02em;font-size:clamp(15px,min(26cqh,calc((100cqw - 30px) / 9.6)),54px);padding:.18em .45em;border-radius:var(--r-pill);line-height:1.05}
+#checkout-strip .co-arr{color:var(--text-muted);font-size:clamp(14px,min(14cqh,calc((100cqw - 30px) / 17.9)),30px);font-weight:300}
+/* ruim vak (> 96 px hoog): route iets groter, nog steeds begrensd door de breedte */
+@container (min-height:97px){#checkout-strip .co-big{font-size:clamp(15px,min(34cqh,calc((100cqw - 30px) / 9.6)),54px)}#checkout-strip .co-arr{font-size:clamp(14px,min(18cqh,calc((100cqw - 30px) / 17.9)),30px)}}
 @container (max-height:96px){#checkout-strip{flex-direction:row;justify-content:flex-start;gap:var(--sp-4);padding:var(--sp-3) var(--sp-6)}#checkout-strip .co-row{gap:var(--sp-2)}}
 .co-lbl{color:var(--hit-text)}
 /* ═══ Spelschermen (v196) ═══ */
@@ -377,6 +380,13 @@ body::before{
 #sb-players.x-compact .co-hint{grid-area:hint;flex-wrap:nowrap !important;overflow:hidden;min-width:0;-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
 #sb-players.x-compact .x-last{display:none}
 #sb-players.x-compact .x-meta{grid-area:meta}
+/* route van wie niet gooit (en de voorspelde route van wie typt), 1–2 spelers: groter dan de oude 12 px. De kaart is een halve schermbreedte (hint ≈ 50vw − 46px);
+   de breedste route is ≈ 7 em + 46 px breed, dus de lettergrootte volgt de breedte en blijft op één regel (nooit afgesneden). Onder 12 px gaan we niet (op 320 px mag de route toch naar twee regels). Compact (3+) blijft 12 px. */
+@media (orientation:portrait),(max-width:999px){ /* niet in de kantine-opstelling (liggend ≥ 1000 px): die houdt haar eigen maten */
+#sb-players:not(.x-compact) .co-hint > span{font-size:clamp(12px,calc((50vw - 92px) / 7.03),16px) !important;padding:1px 4px !important}
+#sb-players:not(.x-compact) .co-hint{gap:1px !important}
+#sb-players:not(.x-compact) .co-hint > span:nth-child(even){margin:0 !important;padding:0 !important} /* de pijltjes */
+}
 @media(max-height:740px){#sb-players.x-many .x-meta,#sb-players.x-many .co-hint,#sb-players.x-many .x-imp{display:none !important}#sb-players.x-many .x-card{padding:5px var(--sp-5)}}
 .x-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
 .x-name{font-size:var(--fs-small);font-weight:var(--fw-bold);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
