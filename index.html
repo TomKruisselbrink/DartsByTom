@@ -1260,6 +1260,20 @@ select{
 #home-done .hd-win{display:flex;align-items:baseline;gap:var(--sp-4);margin-top:var(--sp-5);padding-top:var(--sp-4);border-top:0.5px solid var(--border);min-width:0}
 #home-done .hd-wl{flex:none;font-size:var(--fs-caption);font-weight:var(--fw-bold);color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
 #home-done .hd-wn{min-width:0;font-family:var(--ff-display);font-weight:var(--fw-bold);font-size:var(--fs-body-lg);color:var(--text);overflow-wrap:anywhere}
+/* D5: hervatkaarten op Home; hergebruikt .home-last en .hl-btns, alleen tokens */
+#home-resume .home-last{min-width:0}
+#home-resume .hl-top b{min-width:0;overflow-wrap:anywhere}
+#home-resume .hl-sub{overflow-wrap:anywhere;margin-bottom:var(--sp-2)}
+#home-resume .hr-last{margin-bottom:var(--sp-5)}
+#home-resume .hl-btns{grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));margin-top:var(--sp-4)}
+#home-resume .hl-btns button{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center;text-overflow:clip}
+/* toernooikaarten (B en C): groen toernooiaccent; de potjeskaart (A) blijft terracotta */
+#home-resume .home-last.hr-trn{border-color:var(--hit)}
+#home-resume .home-last.hr-trn .hl-top b{color:var(--hit-text)}
+#home-resume .home-last.hr-trn .hl-btns button:not(.hl-draw){background:var(--hit)}
+/* toernooi-opzet: gekozen spelers in het toernooiaccent (groene tekst + vinkje) */
+#screen-trn-setup .known-name-btn.known-name-active{background:var(--hit-soft);border-color:var(--hit);color:var(--hit-text)}
+#screen-trn-setup .kn-check{color:var(--hit-text)}
 .home-quick-tile:hover{transform:translateY(-2px);background:var(--card);box-shadow:var(--elev-3)}
 .home-quick-tile:active{transform:scale(.97);opacity:.8;transition:transform .06s}
 
@@ -2086,6 +2100,9 @@ video {
 <body>
 <script>
 var I18N={
+"Onafgemaakt potje": "Unfinished game",
+"Onafgemaakte toernooi-leg": "Unfinished tournament leg",
+"Onafgemaakt toernooi": "Unfinished tournament",
 "Laatst afgerond": "Last finished",
 "Laatste potje opnieuw": "Play last game again",
 "Lopend potje vervangen?": "Replace current game?",
@@ -3302,6 +3319,8 @@ function _tr1(n){
   </div>
 
   <!-- Laatste potje opnieuw (v252, O4: voorheen "Verder waar je was"): laatste spel met dezelfde spelers in één tik -->
+  <!-- D5: hervatkaarten (onafgemaakt potje / toernooi-leg / toernooi), bovenaan vóór "Nieuw spel" -->
+  <div id="home-resume" hidden></div>
   <div id="home-last" hidden></div>
 
   <!-- Primary actions -->
@@ -7711,6 +7730,7 @@ function renderTrnPlayers(){
   });
   var lbl=document.getElementById('trn-players-label');
   if(lbl)lbl.textContent='DEELNEMERS · '+trnPlayers.length;
+  renderKnownNames('#trn-known-names'); // zoals renderSetupPlayers: de chips tonen meteen wie al meedoet (groene tekst + vinkje)
   updateTrnActionBar();
 }
 
@@ -13547,6 +13567,7 @@ function _doneRead(){
   var ss=window.showScreen;window.showScreen=function(id){
     var from=_curScreen,r=ss.apply(this,arguments);
     if(_LIVE_RENDER[from]&&!_LIVE_RENDER[id]){if(_liveT){clearTimeout(_liveT);_liveT=null;}_liveClear();}
+    if(id==='screen-home'){try{_renderHomeResume();}catch(e){_errLog(e,'showScreen')}} // pas ná het wissen hierboven, anders toont Home even het net verlaten potje
     return r;
   };
 })();
@@ -13670,6 +13691,77 @@ function _ap1Gate(cont,route){
   },'Annuleren');
   return true;
 }
+// ═══ D5: hervatkaarten op Home (vervangt het automatische venster van _liveOffer) ═══
+// A = onafgemaakt vrij potje (darts_live, geen toernooi-leg) · B = onafgemaakte toernooi-leg (darts_live met trnMode; staat voor het toernooi)
+// C = onafgemaakt toernooi (darts_trn_live) zonder B. A en C staan los van elkaar; B en C sluiten elkaar uit (zelfde toernooi).
+// _hrRead en _renderHomeResume lezen alleen (schrijven/wissen nooit); geldigheid gelijk aan _liveOffer/_ap1Read.
+function _hrRead(){
+  var s=null,t=null,now=Date.now();
+  try{s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');}catch(e){_errLog(e,'_hrRead')}
+  try{t=JSON.parse(localStorage.getItem(TRN_KEY)||'null');}catch(e){_errLog(e,'_hrRead')}
+  var liveOk=!!(s&&typeof s==='object'&&s.ts&&now-s.ts<=LIVE_MAX_AGE&&_LIVE_RENDER[s.screen]&&s.state);
+  var trnOk=!!(t&&typeof t==='object'&&t.ts&&now-t.ts<=LIVE_MAX_AGE*3&&t.trn&&t.trn.format);
+  var leg=!!(liveOk&&s.state.trnMode&&s.trn);
+  return {s:liveOk?s:null,t:(trnOk&&!leg)?t:null,leg:leg};
+}
+// Stille opruiming bij het starten: wist uitsluitend wat _liveOffer ook wiste (ontbrekende ts, verlopen, onbekend scherm, geen state / geen toernooiformat).
+// Een geldige snapshot blijft altijd staan; onleesbare tekst wordt, net als voorheen, niet gewist.
+function _liveExpire(){
+  var s=null,t=null,now=Date.now();
+  try{s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');}catch(e){_errLog(e,'_liveExpire')}
+  try{t=JSON.parse(localStorage.getItem(TRN_KEY)||'null');}catch(e){_errLog(e,'_liveExpire')}
+  if(s&&(!s.ts||now-s.ts>LIVE_MAX_AGE||!_LIVE_RENDER[s.screen]||!s.state))_liveClear();
+  if(t&&(!t.ts||now-t.ts>LIVE_MAX_AGE*3||!t.trn||!t.trn.format))_trnClear();
+}
+function _hrCard(kicker,title,sub,names,extra,ts,kind){
+  var d=document.createElement('div');
+  d.innerHTML='<div class="home-last"><div class="hl-top"><b class="hr-k"></b><small class="hr-ts"></small></div>'+
+    '<div class="hl-sub hr-sub"></div><div class="hl-sub hr-pl"></div><div class="hl-sub hr-ex"></div>'+
+    '<div class="hl-btns"><button class="hr-go" onclick="homeResume(this.closest(\'[data-kind]\').dataset.kind)">Hervatten</button>'+
+    '<button class="hl-draw hr-del" onclick="homeResumeDiscard(this.closest(\'[data-kind]\').dataset.kind)">Weggooien</button></div></div>';
+  var c=d.firstChild;c.setAttribute('data-kind',kind);
+  c.querySelector('.hr-k').textContent=kicker;c.querySelector('.hr-ts').textContent=_fmtTs(ts);
+  var sb=c.querySelector('.hr-sub');if(title||sub){sb.innerHTML='<span class="hl-game"></span>'+(sub?' · <span class="hl-set"></span>':'');
+    sb.querySelector('.hl-game').textContent=title;if(sub)sb.querySelector('.hl-set').textContent=sub;}else sb.parentNode.removeChild(sb);
+  var pl=c.querySelector('.hr-pl');if(names){pl.innerHTML=_nm(names);}else pl.parentNode.removeChild(pl);
+  var ex=c.querySelector('.hr-ex');if(extra){if(kind==='trn')ex.textContent=extra;else ex.innerHTML=_nm(extra);}else ex.parentNode.removeChild(ex);
+  return c;
+}
+function _renderHomeResume(){
+  var el=document.getElementById('home-resume');if(!el)return;
+  var r=_hrRead();
+  if(!r.s&&!r.t){el.hidden=true;el.innerHTML='';return;}
+  el.innerHTML='<div class="home-section-label">Hervatten</div>';
+  if(r.s){
+    var s=r.s,st=s.state||{},h={t:'',sub:''};
+    try{h=_homeLastTitle(st);}catch(e){_errLog(e,'_renderHomeResume')}
+    var names=(s.afg&&s.afg.g&&s.afg.g.players)?s.afg.g.players.map(function(p){return p&&p.name;}):(st.players||[]);
+    var extra=(s.screen==='screen-game'&&st.scores&&st.players)?st.players.map(function(n,i){return n+' '+st.scores[i];}).join(' · '):'';
+    var cl=_hrCard(r.leg?'Onafgemaakte toernooi-leg':'Onafgemaakt potje',h.t,h.sub,names.join(', '),extra,s.ts,'live');
+    if(r.leg)cl.classList.add('hr-trn');
+    el.appendChild(cl);
+  }
+  if(r.t){
+    var tp=r.t.trn.players||[],nm=tp.every(function(x){return typeof x==='string';})?tp.join(', '):'';
+    var c=_hrCard('Onafgemaakt toernooi','','',nm,tp.length+' spelers',r.t.ts,'trn');
+    c.classList.add('hr-trn');
+    el.appendChild(c);
+  }
+  el.hidden=false;
+}
+// Knoppen: controleren opnieuw (de snapshot kan sinds het tekenen verlopen zijn) en gebruiken daarna de bestaande hervat- en weggooifuncties.
+function homeResume(kind){
+  var r=_hrRead();
+  if(kind==='live'&&r.s){_liveResumeStored();return;}
+  if(kind==='trn'&&r.t){_trnResumeStored();return;}
+  _renderHomeResume();showToast('Hervatten lukte niet','error');
+}
+function homeResumeDiscard(kind){
+  var r=_hrRead();
+  if(kind==='live'&&r.s){_liveDiscard();return;}
+  if(kind==='trn'&&r.t){_trnDiscard();return;}
+  _renderHomeResume();
+}
 function _liveOffer(){
   var s=null,t=null;
   try{s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');}catch(e){_errLog(e,'_liveOffer')}
@@ -13696,7 +13788,8 @@ function _liveDiscard(){
   _askConfirm('Potje weggooien?','Dit potje wordt niet opgeslagen.','Weggooien',true,function(){
   var s=null;try{s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');}catch(e){_errLog(e,'_liveDiscard')}
   _liveClear();closeGameSheet();
-  if(s&&s.state&&s.state.trnMode&&s.trn){try{localStorage.setItem(TRN_KEY,JSON.stringify({ts:Date.now(),trn:s.trn,screen:'screen-trn-overview'}));}catch(e){_errLog(e,'_liveDiscard')}setTimeout(_liveOffer,350);}
+  if(s&&s.state&&s.state.trnMode&&s.trn){try{localStorage.setItem(TRN_KEY,JSON.stringify({ts:Date.now(),trn:s.trn,screen:'screen-trn-overview'}));}catch(e){_errLog(e,'_liveDiscard')}}
+  try{_renderHomeResume();}catch(e){_errLog(e,'_liveDiscard')}
   });
 }
 function _trnResumeStored(){
@@ -13704,8 +13797,9 @@ function _trnResumeStored(){
     if(t.screen==='screen-trn-standings'){renderStandings();showScreen('screen-trn-standings');}else{renderTrnOverview();showScreen('screen-trn-overview');}
     showToast('Toernooi hervat','success');}catch(e){showToast('Hervatten lukte niet','error');}
 }
-function _trnDiscard(){_askConfirm('Toernooi weggooien?','Het toernooi en de stand verdwijnen.','Weggooien',true,function(){_trnClear();closeGameSheet();});}
-setTimeout(_liveOffer,700);
+function _trnDiscard(){_askConfirm('Toernooi weggooien?','Het toernooi en de stand verdwijnen.','Weggooien',true,function(){_trnClear();closeGameSheet();try{_renderHomeResume();}catch(e){_errLog(e,'_trnDiscard')}});}
+// D5: geen automatisch venster meer. Eerst de stille opruiming, daarna de kaarten (showScreen('screen-home') tekent ze opnieuw).
+setTimeout(function(){try{_liveExpire();_renderHomeResume();}catch(e){_errLog(e,'initApp')}},0);
 
 
 

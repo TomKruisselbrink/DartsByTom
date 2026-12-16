@@ -42,9 +42,10 @@ for (const [g, c] of Object.entries(cases)) {
   // opnieuw naar het einde, herstart midden in de vraag
   await p.evaluate(c.last); await p.waitForTimeout(Math.round((300)*K));
   await p.reload(); await p.waitForTimeout(Math.round((1300)*K));
-  const offer = await p.evaluate(() => document.body.innerText.includes('Potje hervatten?'));
-  if (!offer) fails.push(g + ': na herstart geen "Potje hervatten?"');
-  await p.evaluate(() => { closeGameSheet(); _liveResumeStored(); }); await p.waitForTimeout(Math.round((500)*K));
+  // D5: geen automatisch venster meer; het hervatten wordt aangeboden als kaart op Home en gaat via de knop "Hervatten"
+  const offer = await p.evaluate(() => !!document.querySelector('#home-resume .home-last[data-kind="live"]') && !document.getElementById('game-sheet'));
+  if (!offer) fails.push(g + ': na herstart geen hervatkaart op Home');
+  await p.evaluate(() => { document.querySelector('#home-resume .home-last[data-kind="live"] .hr-go').click(); }); await p.waitForTimeout(Math.round((500)*K));
   const r3 = await p.evaluate(() => ({ ov: !!document.getElementById('fin-ov'), pend: state._finishPending }));
   if (!r3.ov) fails.push(g + ': na hervatten geen vraag');
   // Ongedaan na herstart moet ook terug naar de stand vóór de laatste invoer

@@ -91,8 +91,9 @@ await S.t('hervatten na herladen: midden in 501 exact terug', async () => {
   await f.p.evaluate(() => { launchGame('501', ['Tom', 'Henk'], true, 'firstto', 2, 1, 501, 0); document.getElementById('score-input').value = '100'; submitScore(); }); await wait(200);
   const before = await f.p.evaluate(() => JSON.stringify({ s: state.scores, c: state.currentPlayer, h: state.history.length }));
   await f.p.reload(); await wait(900);
-  ok(await f.p.evaluate(() => /hervatten/i.test((document.getElementById('game-sheet') || {}).innerText || '')), 'vraag "Potje hervatten?"');
-  await f.p.evaluate(() => { closeGameSheet(); _liveResumeStored(); }); await wait(300);
+  // D5: geen automatisch venster meer; het potje wordt als kaart op Home aangeboden en hervat met de knop "Hervatten"
+  ok(await f.p.evaluate(() => !!document.querySelector('#home-resume .home-last[data-kind="live"]') && !document.getElementById('game-sheet')), 'hervatkaart op Home (geen venster)');
+  await f.p.evaluate(() => { document.querySelector('#home-resume .home-last[data-kind="live"] .hr-go').click(); }); await wait(300);
   const after = await f.p.evaluate(() => JSON.stringify({ s: state.scores, c: state.currentPlayer, h: state.history.length }));
   eq(after, before, 'stand'); eq(await f.p.evaluate(() => _curScreen), 'screen-game', 'spelscherm'); await f.done();
 });

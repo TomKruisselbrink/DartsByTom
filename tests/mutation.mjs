@@ -56,6 +56,15 @@ const MUT = [
   { name: '4D-1b: double-vraag Terug doet niets', find: 'function x01DoubleBack(){', repl: 'function x01DoubleBack(){return;', only: 'core/x01-invoer' },
   { name: '4D-1b: knop Uit ook zonder mogelijke checkout', find: 'if(!_x01Busy&&rem>1&&getCheckout(rem))uit=true;', repl: 'if(!_x01Busy&&rem>1)uit=true;', only: 'core/x01-invoer' },
   { name: 'kaart: GOOIT-label op de telefoon weer zichtbaar bij 3+ spelers', find: '  #sb-players.x-compact .x-turn{display:none}', repl: '', only: 'core/x01-kaart' },
+  // D5: hervatkaarten op Home
+  { name: 'D5: opruiming wist ook geldige potjes', find: '||!s.state))_liveClear();', repl: '||!s.state||true))_liveClear();', only: 'core/home-resume' },
+  { name: 'D5: toernooi weggooien wist ook het potje', find: '_trnClear();closeGameSheet();try{_renderHomeResume();}', repl: '_trnClear();_liveClear();closeGameSheet();try{_renderHomeResume();}', only: 'core/home-resume' },
+  { name: 'D5: omzetting van de toernooi-leg bij weggooien weg', find: "JSON.stringify({ts:Date.now(),trn:s.trn,screen:'screen-trn-overview'})", repl: "JSON.stringify({ts:Date.now(),trn:{},screen:'screen-trn-overview'})", only: 'core/home-resume' },
+  { name: 'D5: toernooi-leg en toernooi allebei als kaart (B + C)', find: 't:(trnOk&&!leg)?t:null', repl: 't:trnOk?t:null', only: 'core/home-resume' },
+  { name: 'D5: automatisch hervatvenster komt terug', find: 'try{_liveExpire();_renderHomeResume();}', repl: 'try{_liveExpire();_renderHomeResume();_liveOffer();}', only: 'core/home-resume' },
+  { name: 'D5: toernooikaart weer terracotta (knop Hervatten)', find: '#home-resume .home-last.hr-trn .hl-btns button:not(.hl-draw){background:var(--hit)}', repl: '', only: 'core/home-resume' },
+  { name: 'D5: toernooi-opzet toont gekozen spelers niet meer (geen herrender van de chips)', find: "renderKnownNames('#trn-known-names'); // zoals renderSetupPlayers", repl: "// zoals renderSetupPlayers", only: 'core/home-resume' },
+  { name: 'D5: gekozen speler in toernooi-opzet weer terracotta', find: '#screen-trn-setup .known-name-btn.known-name-active{background:var(--hit-soft);border-color:var(--hit);color:var(--hit-text)}', repl: '', only: 'core/home-resume' },
 ];
 const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); let bad = 0;
 for (const m of MUT) {
