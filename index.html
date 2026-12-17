@@ -2195,6 +2195,91 @@ video {
 .rco-brk .seg-btn{height:auto;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:var(--sp-3) var(--sp-1)}
 .rco-brk .seg-btn b{font-size:14px;font-weight:800}
 .rco-brk .seg-btn small{font-size:var(--fs-micro);font-weight:var(--fw-bold);opacity:.75}
+/* ═══ 4D-2: overige spelschermen (Cricket, oefenspellen, Random Checkout, Halve It, Eliminatie, Afgooien) op de telefoon ═══
+   F3: de Mis-knop in een toetsengroep is in beide thema's rood (Cricket was in donker wit: .g-keys button won van .g-miss). */
+.g-keys .g-miss{color:var(--state-miss);min-height:56px}
+@media (max-width:699px) and (orientation:portrait){
+  /* K12(b): kleinste tekst in spelschermen 12 px; K7(a)/C1: doel en doellabel in --accent-text (leesbaar op donker) */
+  .g-target-lbl,.g-big3 small,.g-track span{font-size:var(--fs-caption)}
+  .g-target-big,.g-target-lbl{color:var(--accent-text)}
+  .g-note,.g-darts{font-size:var(--fs-small)}
+  #rco-players.rco-grid .g-prow-meta{font-size:var(--fs-caption)}
+  /* K12(b): ingebouwde teksten van 9/10/11 px worden op de telefoon 12 px. Het staat bewust in CSS en niet in de JS-strings, zodat tablet en kantine hun oorspronkelijke maat houden. */
+  #hi-root [style*="font-size:9px"],
+  #hi-root [style*="font-size: 9px"],
+  #hi-root [style*="font-size:10px"],
+  #hi-root [style*="font-size: 10px"],
+  #hi-root [style*="font-size:11px"],
+  #hi-root [style*="font-size: 11px"],
+  #screen-cricket [style*="font-size:9px"],
+  #screen-cricket [style*="font-size: 9px"],
+  #screen-cricket [style*="font-size:10px"],
+  #screen-cricket [style*="font-size: 10px"],
+  #screen-cricket [style*="font-size:11px"],
+  #screen-cricket [style*="font-size: 11px"],
+  #eli-root [style*="font-size:9px"],
+  #eli-root [style*="font-size: 9px"],
+  #eli-root [style*="font-size:10px"],
+  #eli-root [style*="font-size: 10px"],
+  #eli-root [style*="font-size:11px"],
+  #eli-root [style*="font-size: 11px"],
+  #screen-afgooien [style*="font-size:9px"],
+  #screen-afgooien [style*="font-size: 9px"],
+  #screen-afgooien [style*="font-size:10px"],
+  #screen-afgooien [style*="font-size: 10px"],
+  #screen-afgooien [style*="font-size:11px"],
+  #screen-afgooien [style*="font-size: 11px"],
+  #screen-afgooien-bull [style*="font-size:9px"],
+  #screen-afgooien-bull [style*="font-size: 9px"],
+  #screen-afgooien-bull [style*="font-size:10px"],
+  #screen-afgooien-bull [style*="font-size: 10px"],
+  #screen-afgooien-bull [style*="font-size:11px"],
+  #screen-afgooien-bull [style*="font-size: 11px"]{font-size:var(--fs-caption)!important}
+  /* Halve It: scrolt de inhoud (hi-tight), dan blijft de doelkaart bovenaan staan zodat het actieve doel zichtbaar is terwijl je de invoer bedient */
+  #hi-root.hi-tight .hi-tcard{position:sticky;top:0;z-index:20;background:linear-gradient(var(--surface),var(--surface)),var(--bg)!important;box-shadow:0 6px 0 var(--bg)}
+  /* F3 Halve It: Mis in --state-miss (inline kleur was vast #FF8A7A); alleen telefoon */
+  #hi-root .g-miss{color:var(--state-miss)!important}
+  /* Eliminatie: 4 spelers passen zonder inwendig scrollen (de score-regel had een regelhoogte van 39 px) */
+  #eli-root .g-prow{min-height:0}
+  #eli-root .g-prow-top{line-height:1.05}
+  #eli-root .g-rows{gap:var(--sp-2)}
+  #eli-root>div:first-child{gap:var(--sp-4)!important}
+}
+@media (max-width:699px) and (orientation:portrait) and (max-height:700px){
+  /* H3/M3: alles boven de spelbalk zonder scrollen vanaf 360×640 (320 breed mag scrollen, K10b) */
+  /* oefenspellen (Bob's 27, ATC, Shanghai, 121): doel mag krimpen, toetsen iets lager, spelersrijen compacter */
+  #screen-bobs27 .g-target{min-height:150px}#screen-atc .g-target{min-height:150px}#screen-shanghai .g-target{min-height:128px}#screen-checkout121 .g-target{min-height:146px}
+  #screen-bobs27 .g-prow,#screen-atc .g-prow,#screen-shanghai .g-prow,#screen-checkout121 .g-prow{padding:3px var(--sp-6)}
+  #screen-shanghai .g-big3 button{height:68px}
+  #screen-bobs27 .bob-keys button{min-height:68px}
+  #screen-atc .g-miss,#screen-shanghai .g-miss,#screen-checkout121 .g-miss,#screen-checkout121 .g-hit,#screen-atc .g-hit{min-height:48px}
+  /* Halve It: wanneer de inhoud niet past (hi-tighter, gezet door renderHalveIt) worden toetsen en Mis lager */
+  #hi-root.hi-tighter .hi-k{min-height:64px!important;padding-top:8px!important;padding-bottom:8px!important}
+  /* Eliminatie: spelerslijst compacter zodat 4 spelers zonder inwendig scrollen passen */
+  #eli-root .g-prow{padding:2px var(--sp-6)}
+  #eli-root .g-prow-score{font-size:22px!important}
+  #eli-root>div:first-child{padding-top:var(--sp-4)!important;padding-bottom:var(--sp-2)!important}
+  #hi-root.hi-tighter .hi-prow{min-height:40px!important}
+  #hi-root.hi-tighter .g-miss{min-height:46px!important;padding-top:8px!important;padding-bottom:8px!important}
+}
+/* Cricket en Random Checkout: pas vanaf 620 px hoogte (op 320×568 blijft de oorspronkelijke indeling, K10b: scrollen toegestaan, geen nieuwe tikvlakproblemen) */
+@media (max-width:699px) and (orientation:portrait) and (min-height:620px) and (max-height:700px){
+  /* Cricket: rijen en toetsen lager; Random Checkout: numpad-toetsen 42 hoog (waren 38), de rest compacter zodat Uitgegooid/Mislukt boven de balk staan */
+  #screen-cricket .cr-row{min-height:33px}
+  #screen-cricket .cr-row.head{padding:var(--sp-3) var(--sp-6)}
+  #screen-cricket .g-seg button{height:42px}
+  #screen-cricket .g-keys button{height:48px}
+  #screen-cricket .g-keys .g-miss{min-height:48px}
+  #screen-randomco .g-wrap{gap:5px}
+  #screen-randomco .g-target{padding:var(--sp-2) var(--sp-6)}
+  #screen-randomco .g-prow{min-height:0;padding:3px var(--sp-6)}
+  #screen-randomco .rco-disp{padding:1px var(--sp-7)}
+  #screen-randomco .rco-disp b{line-height:1.1}
+  #screen-randomco .rco-mid{min-height:0}
+  #rco-players.rco-grid .g-prow{padding:2px var(--sp-5)}
+  #rco-players.rco-grid .g-prow-top{line-height:1.15}
+  #screen-randomco .rco-keys button{height:42px}
+}
 </style>
 </head>
 <body>
@@ -9726,7 +9811,7 @@ function renderCricket(){
     segEl.appendChild(b);
   });
   var miss=document.createElement('button');
-  miss.className='g-miss';miss.style.minHeight='56px';miss.textContent='Mis';
+  miss.className='g-miss';miss.textContent='Mis'; // 4D-2: minimale hoogte via CSS (.g-keys .g-miss)
   miss.onclick=function(){cricketMiss();};
   segEl.appendChild(miss);
 }
@@ -10066,7 +10151,7 @@ function _buildHiPlayers(content){
   playersWrap.style.cssText='padding:0 16px;display:flex;flex-direction:column;gap:6px;flex-shrink:0';
   state.players.forEach(function(name,i){
     var isActive=i===state.currentPlayer;
-    var card=document.createElement('div');
+    var card=document.createElement('div');card.className='hi-prow';
     var _last=null;(state.hiHistory||[]).forEach(function(h){if(h.player===i)_last=h;});
     card.style.cssText='border-radius:12px;padding:0 14px;min-height:46px;'+
       'display:flex;align-items:center;justify-content:space-between;'+
