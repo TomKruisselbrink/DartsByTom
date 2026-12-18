@@ -106,6 +106,8 @@ const MAP = [
   ['--board-green-edge', 'borderColor', ['lit', 'rgba(30,126,52,.3)']],
   ['--board-red-chip', 'backgroundColor', ['lit', 'rgba(217,35,45,.12)']],
   ['--board-green-chip', 'backgroundColor', ['lit', 'rgba(30,126,52,.12)']],
+  ['--danger-fg', 'color', ['lit', '#FF3B30']],
+  ['--accent-fg', 'color', ['lit', '#B94E2A']],
   ['--success-tint-14', 'backgroundColor', ['lit', 'rgba(52,199,89,.14)']],
   ['--success-tint-15', 'backgroundColor', ['lit', 'rgba(34,197,94,.15)']],
   ['--success-tint-15-alt', 'backgroundColor', ['lit', 'rgba(46,204,113,.15)']],
@@ -159,6 +161,8 @@ const TOKENS = map => {
   host.remove(); return out;
 };
 const MODES = { 'donker': ['dark', 'dark'], 'licht': ['light', 'light'], 'auto-donker': ['dark', null], 'auto-licht': ['light', null] };
+// 4b (tekstcontrast): bewuste, afgesproken afwijkingen van faf50f0 in het lichte thema; de waarde wordt exact bewaakt
+const LICHT_4B = { '--text-muted': 'rgb(95, 90, 85)', '--accent-text': 'rgb(154, 63, 34)', '--danger-fg': 'rgb(179, 38, 30)', '--accent-fg': 'rgb(154, 63, 34)' };
 const b = await browser();
 for (const [mode, [scheme, ls]] of Object.entries(MODES)) {
   const { p, errs, ctx } = await page(b, { colorScheme: scheme, ls: ls ? { theme: ls } : {} });
@@ -172,7 +176,8 @@ for (const [mode, [scheme, ls]] of Object.entries(MODES)) {
   await T.t(`${mode}: elk token = de waarde van zijn bron in faf50f0 (${MAP.length} tokens)`, () => {
     ok(!errs.length, 'pageerror: ' + errs[0]);
     ok(want.length === MAP.length, 'faf50f0 niet geladen');
-    const bad = MAP.map((m, i) => [m[0], got[i], want[i]]).filter(([, g, w]) => g !== w || !g).map(([t, g, w]) => `${t}: ${g} ≠ ${w}`);
+    const licht = mode.includes('licht');
+    const bad = MAP.map((m, i) => [m[0], got[i], want[i]]).filter(([t, g, w]) => licht && t in LICHT_4B ? g !== LICHT_4B[t] : g !== w || !g).map(([t, g, w]) => `${t}: ${g} ≠ ${w}`);
     ok(!bad.length, bad.join('; '));
   });
 }

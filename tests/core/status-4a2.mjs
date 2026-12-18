@@ -1,7 +1,7 @@
 // 4D-4a-2: functionele succes-/danger-kleuren via tokens.
 // - succes-tekst en -iconen: --hit-text (themagevoelig, ≥ 4,5 op kaart/vlak in alle zes themastanden)
 // - succes-vullingen/-randen en danger-vullingen/-randen: eigen tokens met de bestaande dekking per plek
-// - --success zelf en de twee setScoreFeedback-sleutels blijven ongewijzigd; danger-TEKST (4b), teamkleuren, confetti,
+// - --success zelf en de twee setScoreFeedback-sleutels blijven ongewijzigd; danger-tekst is sinds 4b --danger-fg, teamkleuren, confetti,
 //   rondetypekleuren, amber, schakelaar (.ios-toggle), flashRed en de ranglijstrij op plek 1 zijn niet aangeraakt
 import fs from 'fs'; import path from 'path';
 import { browser, page, open, suite, ok, eq } from './h.mjs';
@@ -36,13 +36,13 @@ await T.t('statisch: Tailwind-rood/-groen is weg op de goedgekeurde plekken; all
   ok(grn.every(l => /diff_color|var colors=\[/.test(l)), 'rest: ' + grn.filter(l => !/diff_color|var colors=\[/.test(l)).map(l => l.trim().slice(0, 90)).join(' || '));
   ok(/\.ios-toggle:checked\{background:#34C759;\}/.test(src), '.ios-toggle moet buiten 4a-2 blijven');
 });
-await T.t('statisch: succes-tekst is --hit-text; danger-tekst (4b) ongewijzigd', () => {
+await T.t('statisch: succes-tekst is --hit-text; danger-tekst sinds 4b via --danger-fg', () => {
   ok(/\.leg-w\{color:var\(--hit-text\)/.test(src) && /\.badge-success\{background:var\(--success-tint-14\);color:var\(--hit-text\)\}/.test(src), 'leg-w/badge-success');
   ok(/\.trn-player-row\.winner \.trn-player-name\{color:var\(--hit-text\)\}/.test(src) && /\.trn-player-row\.winner \.trn-player-wins\{color:var\(--hit-text\)\}/.test(src), 'toernooiwinnaar');
-  ok(/\.st-danger\{[^}]*border:1px solid var\(--danger-edge-35\);background:var\(--danger-tint-08\);color:var\(--danger\);/.test(src), '.st-danger: vulling/rand via token, tekst blijft --danger');
-  ok(/pct>=50\?'var\(--hit-text\)':'var\(--danger\)'/.test(src), 'win%: succes-tak hit-text, danger-tak ongewijzigd');
-  ok(/background:var\(--danger-tint-12\);border:none;border-radius:6px;padding:5px 10px;cursor:pointer;color:var\(--danger\)/.test(src), 'verwijderknop: tekst blijft --danger');
-  ok(/background:var\(--danger-tint-12\);color:var\(--danger\);padding:12px;border:1px solid var\(--danger-edge-20\)/.test(src), 'verbreek-knop: tekst blijft --danger');
+  ok(/\.st-danger\{[^}]*border:1px solid var\(--danger-edge-35\);background:var\(--danger-tint-08\);color:var\(--danger-fg\);/.test(src), '.st-danger: vulling/rand via token, tekst via --danger-fg (4b)');
+  ok(/pct>=50\?'var\(--hit-text\)':'var\(--danger-fg\)'/.test(src), 'win%: succes-tak hit-text, danger-tak --danger-fg (4b)');
+  ok(/background:var\(--danger-tint-12\);border:none;border-radius:6px;padding:5px 10px;cursor:pointer;color:var\(--danger-fg\)/.test(src), 'verwijderknop: tekst via --danger-fg (4b)');
+  ok(/background:var\(--danger-tint-12\);color:var\(--danger-fg\);padding:12px;border:1px solid var\(--danger-edge-20\)/.test(src), 'verbreek-knop: tekst via --danger-fg (4b)');
   ok(/cell\.style\.background='var\(--danger-tint-30\)'/.test(src), 'bust-flits');
   ok(/background:var\(--success-tint-15-alt\);color:var\(--hit-text\);padding:1px 5px/.test(src), 'Uit!-label op de oorspronkelijke 46,204,113-tint');
   ok(/g\.won\?'var\(--success-tint-15\)':'var\(--danger-soft\)'/.test(src) && /color:'\+\(g\.won\?'var\(--hit-text\)':'var\(--muted\)'\)/.test(src), 'geschiedenisrij winst/verlies');
@@ -79,7 +79,7 @@ for (const [mode, [scheme, ls]] of Object.entries(MODES)) {
     eq(R.tok['danger-tint-08'], 'rgba(255, 59, 48, 0.08)', 'd08'); eq(R.tok['danger-tint-12'], 'rgba(255, 59, 48, 0.12)', 'd12'); eq(R.tok['danger-tint-30'], 'rgba(255, 59, 48, 0.3)', 'd30');
     eq(R.tok['danger-edge-20'], 'rgba(255, 59, 48, 0.2)', 'e20'); eq(R.tok['danger-edge-35'], 'rgba(255, 59, 48, 0.35)', 'e35'); eq(R.tok['danger-soft'], 'rgba(255, 59, 48, 0.1)', 'soft');
     eq(R.badge.bg, 'rgba(52, 199, 89, 0.14)', 'badge-success vulling'); eq(R.badge.color, R.hit, 'badge-success tekst'); eq(R.legw.color, R.hit, 'leg-w');
-    eq(R.stDanger.bg, 'rgba(255, 59, 48, 0.08)', 'st-danger vulling'); eq(R.stDanger.border, 'rgba(255, 59, 48, 0.35)', 'st-danger rand'); eq(R.stDanger.color, R.danger, 'st-danger tekst blijft --danger');
+    eq(R.stDanger.bg, 'rgba(255, 59, 48, 0.08)', 'st-danger vulling'); eq(R.stDanger.border, 'rgba(255, 59, 48, 0.35)', 'st-danger rand'); eq(R.stDanger.color, scheme === 'dark' && ls !== 'light' || ls === 'dark' ? R.danger : 'rgb(179, 38, 30)', 'st-danger tekst: donker --danger, licht --danger-text (4b)');
     eq(R.success, 'rgb(52, 199, 89)', '--success ongewijzigd');
     const dark = scheme === 'dark' && ls !== 'light' || ls === 'dark';
     const surfaces = dark ? [[0, 0, 0], [28, 28, 30], [44, 44, 46]] : [[255, 255, 255], [239, 239, 244], [242, 242, 247]];
