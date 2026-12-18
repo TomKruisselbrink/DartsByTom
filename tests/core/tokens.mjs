@@ -58,7 +58,9 @@ await T.t('geen nieuwe waarden: elke letterlijke tokenwaarde kwam al voor in faf
   // 4D-4a: bewust nieuwe waarden (K4: de dekking 96% van de bestaande meldingen blijft; waarde = --danger-fill resp. --hit op 96%). Exact vastgelegd, geen andere nieuwe waarden.
   const NIEUW_4A = { '--toast-danger-bg': 'rgba(179,38,30,.96)', '--toast-success-bg': 'rgba(62,123,79,.96)',
     // 4a-2: danger-tinten op de basis #FF3B30 (was Tailwind-rood rgba(239,68,68,…)); dekking per plek ongewijzigd, nieuwe RGB-waarde bewust
-    '--danger-tint-08': 'rgba(255,59,48,.08)', '--danger-tint-30': 'rgba(255,59,48,.3)', '--danger-edge-35': 'rgba(255,59,48,.35)' };
+    '--danger-tint-08': 'rgba(255,59,48,.08)', '--danger-tint-30': 'rgba(255,59,48,.3)', '--danger-edge-35': 'rgba(255,59,48,.35)',
+    // 4a-3: nieuwe ambertekst (licht) en de 180-flash (was rgba(245,158,11,0.25), zelfde waarde anders geschreven)
+    '--amber-ink': '#7F5210', '--amber-a25': 'rgba(245,158,11,.25)' };
   const wrongNew = Object.entries(NIEUW_4A).filter(([n, v]) => (decl.find(d => d[0] === n) || [])[1] !== v).map(([n]) => n);
   ok(!wrongNew.length, 'nieuw 4D-4a-token ontbreekt of heeft een andere waarde: ' + wrongNew.join(', '));
   const lit = decl.filter(([n, v]) => !/^var\(/.test(v) && !(n in NIEUW_4A));
@@ -108,6 +110,15 @@ const MAP = [
   ['--board-green-chip', 'backgroundColor', ['lit', 'rgba(30,126,52,.12)']],
   ['--danger-fg', 'color', ['lit', '#FF3B30']],
   ['--accent-fg', 'color', ['lit', '#B94E2A']],
+  // 4D-4a-3 (amber): donker = de bestaande letterlijke waarden, licht = afgesproken afwijking (LICHT_4B)
+  ['--amber-ink', 'color', ['lit', '#7F5210']],
+  ['--ink-on-amber', 'color', ['lit', '#1A1714']],
+  ['--amber-text-treble', 'color', ['lit', '#f59e0b']],
+  ['--amber-text-halved', 'color', ['lit', '#FF9F0A']],
+  ['--amber-text-notice', 'color', ['lit', '#E0A055']],
+  ['--amber-a07', 'backgroundColor', ['lit', 'rgba(255,159,10,.07)']],
+  ['--amber-a20', 'backgroundColor', ['lit', 'rgba(255,159,10,.2)']],
+  ['--amber-a25', 'backgroundColor', ['lit', 'rgba(245,158,11,.25)']],
   ['--success-tint-14', 'backgroundColor', ['lit', 'rgba(52,199,89,.14)']],
   ['--success-tint-15', 'backgroundColor', ['lit', 'rgba(34,197,94,.15)']],
   ['--success-tint-15-alt', 'backgroundColor', ['lit', 'rgba(46,204,113,.15)']],
@@ -162,7 +173,9 @@ const TOKENS = map => {
 };
 const MODES = { 'donker': ['dark', 'dark'], 'licht': ['light', 'light'], 'auto-donker': ['dark', null], 'auto-licht': ['light', null] };
 // 4b (tekstcontrast): bewuste, afgesproken afwijkingen van faf50f0 in het lichte thema; de waarde wordt exact bewaakt
-const LICHT_4B = { '--text-muted': 'rgb(95, 90, 85)', '--accent-text': 'rgb(154, 63, 34)', '--danger-fg': 'rgb(179, 38, 30)', '--accent-fg': 'rgb(154, 63, 34)' };
+const LICHT_4B = { '--text-muted': 'rgb(95, 90, 85)', '--accent-text': 'rgb(154, 63, 34)', '--danger-fg': 'rgb(179, 38, 30)', '--accent-fg': 'rgb(154, 63, 34)',
+  '--amber-text-treble': 'rgb(127, 82, 16)', '--amber-text-halved': 'rgb(127, 82, 16)', '--amber-text-notice': 'rgb(127, 82, 16)',
+  '--amber-a07': 'rgba(208, 138, 46, 0.07)', '--amber-a20': 'rgba(208, 138, 46, 0.2)', '--amber-a25': 'rgba(208, 138, 46, 0.25)' };
 const b = await browser();
 for (const [mode, [scheme, ls]] of Object.entries(MODES)) {
   const { p, errs, ctx } = await page(b, { colorScheme: scheme, ls: ls ? { theme: ls } : {} });
