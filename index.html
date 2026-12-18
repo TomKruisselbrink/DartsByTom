@@ -63,6 +63,16 @@
   --board-green-edge:rgba(30,126,52,.3);   /* stap 1 */
   --board-red-chip:rgba(217,35,45,.12);    /* stap 1: vulling kleurchips Halve It */
   --board-green-chip:rgba(30,126,52,.12);  /* stap 1 */
+  /* 4a-2: succes-/danger-tinten met de bestaande dekking van de plek waar ze gebruikt werden (geen --hit-soft: die is anders per thema) */
+  --success-tint-14:rgba(52,199,89,.14);   /* .badge-success */
+  --success-tint-15:rgba(34,197,94,.15);   /* winst-/raak-labels, groepsbadge */
+  --success-tint-15-alt:rgba(46,204,113,.15); /* "Uit!"-label in de beurtenlijst (oorspronkelijke waarde) */
+  --success-edge-30:rgba(34,197,94,.3);    /* rand groepstegel */
+  --danger-tint-08:rgba(255,59,48,.08);    /* .st-danger vulling */
+  --danger-tint-12:rgba(255,59,48,.12);    /* verwijder-/verbreek-knoppen */
+  --danger-tint-30:rgba(255,59,48,.3);     /* bust-flits */
+  --danger-edge-20:rgba(255,59,48,.2);     /* rand verbreek-knop */
+  --danger-edge-35:rgba(255,59,48,.35);    /* rand .st-danger */
   /* spelstatus (groep B) */
   --state-turn:var(--accent-soft);
   --state-hit:var(--hit);
@@ -817,7 +827,7 @@ body::before{
 .ws-head b{font-size:var(--fs-caption);color:var(--text-muted);font-weight:800}
 .leg-tbl{margin-bottom:var(--sp-5)}
 .leg-h{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;font-size:var(--fs-caption);font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;margin:0 var(--sp-1) 5px}
-.leg-w{color:var(--success);display:inline-flex;align-items:center;gap:var(--sp-2)}
+.leg-w{color:var(--hit-text);display:inline-flex;align-items:center;gap:var(--sp-2)}
 .leg-w svg{display:inline-block}
 .leg-card{padding:var(--sp-1) var(--sp-6)}
 .leg-card .ws-row{padding:var(--sp-2) 0;font-size:var(--fs-caption)}
@@ -1219,7 +1229,7 @@ select{
 
 /* ─── BADGES ─── */
 .badge{display:inline-block;border-radius:var(--r-3xl);padding:var(--sp-1) 9px;font-size:var(--fs-micro);font-weight:600}
-.badge-success{background:rgba(52,199,89,.14);color:var(--success)}
+.badge-success{background:var(--success-tint-14);color:var(--hit-text)}
 .badge-warning{background:rgba(185,78,42,.14);color:var(--warning)}
 
 /* ─── STAT ROWS ─── */
@@ -1254,7 +1264,7 @@ select{
 .lb-chiprow::-webkit-scrollbar{display:none}
 .lb-chip{flex:none;height:40px;padding:0 var(--sp-8);border-radius:var(--r-3xl);border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;font-weight:var(--fw-bold);cursor:pointer;white-space:nowrap}
 .st-lbl{font-size:var(--fs-caption);font-weight:var(--fw-bold);letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);margin:var(--sp-1) 0 var(--sp-3)}
-.st-danger{width:100%;margin-top:var(--sp-8);min-height:44px;border-radius:var(--r-lg);border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.08);color:var(--danger);font-size:14px;font-weight:var(--fw-bold);cursor:pointer}
+.st-danger{width:100%;margin-top:var(--sp-8);min-height:44px;border-radius:var(--r-lg);border:1px solid var(--danger-edge-35);background:var(--danger-tint-08);color:var(--danger);font-size:14px;font-weight:var(--fw-bold);cursor:pointer}
 #screen-stats .metric .lbl{font-size:var(--fs-caption)}
 #screen-stats .metric .val{font-size:var(--fs-title)}
 .lb-chip.active{background:var(--accent);border-color:var(--accent);color:var(--text-on-fill)}
@@ -1278,8 +1288,8 @@ select{
 .trn-player-row+.trn-player-row{border-top:0.5px solid var(--separator)}
 .trn-player-name{flex:1;font-size:var(--fs-body);font-weight:600}
 .trn-player-wins{font-size:18px;font-weight:var(--fw-bold);min-width:24px;text-align:right}
-.trn-player-row.winner .trn-player-name{color:var(--success)}
-.trn-player-row.winner .trn-player-wins{color:var(--success)}
+.trn-player-row.winner .trn-player-name{color:var(--hit-text)}
+.trn-player-row.winner .trn-player-wins{color:var(--hit-text)}
 .trn-player-row.loser{opacity:.45}
 .standing-row{display:flex;align-items:center;padding:9px var(--sp-7);border-bottom:0.5px solid var(--separator);gap:var(--sp-4);font-size:14px}
 .standing-row:last-child{border-bottom:none}
@@ -3482,12 +3492,12 @@ function _tr1(n){
 
     <!-- CONNECTED VIEW -->
     <div id="group-modal-connected" style="display:none">
-      <div style="margin-bottom:12px;display:flex;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <div style="margin-bottom:12px;display:flex;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--hit-text)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg></div>
       <h2 style="margin:0 0 6px;font-size:20px">Verbonden</h2>
       <p style="color:var(--muted);font-size:13px;margin:0 0 6px">Actieve groepscode:</p>
       <div id="group-modal-code-display" style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:20px;font-weight:900;letter-spacing:3px;color:var(--accent2);margin-bottom:20px"></div>
       <button class="btn" style="width:100%;background:var(--surface);color:var(--muted);padding:12px;border:1px solid var(--border);margin-bottom:10px" onclick="closeGroupModal()">Sluiten</button>
-      <button class="btn" style="width:100%;background:rgba(239,68,68,.12);color:var(--danger);padding:12px;border:1px solid rgba(239,68,68,.2)" onclick="disconnectGroup()">Verbinding verbreken</button>
+      <button class="btn" style="width:100%;background:var(--danger-tint-12);color:var(--danger);padding:12px;border:1px solid var(--danger-edge-20)" onclick="disconnectGroup()">Verbinding verbreken</button>
     </div>
 
   </div>
@@ -5897,7 +5907,7 @@ function updateCloudDot(){
   if(!dot)return;
   if(groupCode){
     dot.style.display='inline-block';
-    dot.style.background='#22c55e';
+    dot.style.background='var(--hit-text)';
     dot.title='Verbonden: '+groupCode;
   } else {
     dot.style.display='none';
@@ -5912,13 +5922,13 @@ function updateGroupTile(){
   updateCloudDot();
   if(!tile)return;
   if(groupCode){
-    icon.innerHTML='<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"var(--success)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:inline-block;vertical-align:middle;flex-shrink:0\"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
+    icon.innerHTML='<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"var(--hit-text)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:inline-block;vertical-align:middle;flex-shrink:0\"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
     title.textContent='Verbonden met groep';
     sub.textContent='Code: '+groupCode;
-    badge.style.background='rgba(34,197,94,.15)';
-    badge.style.color='var(--success)';
+    badge.style.background='var(--success-tint-15)';
+    badge.style.color='var(--hit-text)';
     badge.textContent='Verbonden';
-    tile.style.borderColor='rgba(34,197,94,.3)';
+    tile.style.borderColor='var(--success-edge-30)';
   } else {
     icon.innerHTML='<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"var(--muted)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:inline-block;vertical-align:middle;flex-shrink:0\"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
     title.textContent='Verbinden met groep';
@@ -8806,7 +8816,7 @@ function renderGame(){
     var rows=src.length?src.map(function(h,_ri){
       var _anim=(_ri===0&&_newRow)?'animation:popIn .22s cubic-bezier(.34,1.56,.64,1);':'';
       if(h.bust)return'<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border);font-size:12px;'+_anim+'"><span style="color:var(--muted)">'+h.remaining+'</span><span style="background:rgba(231,76,60,.15);color:var(--danger);padding:1px 5px;border-radius:4px;font-size:12px">Bust</span></div>';
-      if(h.won)return'<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border);font-size:12px;'+_anim+'"><span style="color:var(--muted)">'+h.remaining+'</span><span style="background:rgba(46,204,113,.15);color:var(--success);padding:1px 5px;border-radius:4px;font-size:12px">Uit!</span></div>';
+      if(h.won)return'<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border);font-size:12px;'+_anim+'"><span style="color:var(--muted)">'+h.remaining+'</span><span style="background:var(--success-tint-15-alt);color:var(--hit-text);padding:1px 5px;border-radius:4px;font-size:12px">Uit!</span></div>';
       var co2=getCheckout(h.newRemaining);
       return'<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border);font-size:12px;'+_anim+'"><span style="color:var(--muted)">'+h.remaining+'</span><span style="font-weight:700">−'+h.score+'</span><span style="color:var(--muted)">'+h.newRemaining+(co2?' ✓':'')+'</span></div>';
     }).join(''):'<div style="color:var(--muted);font-size:12px;text-align:center;padding:6px 0">—</div>';
@@ -11059,7 +11069,7 @@ function _renderStatsImpl(){
             sTile(avg.avg3,'3-pijl gem.','var(--accent)')+
             sTile(avg.avg1,'1-pijl gem.','var(--accent2)')+
             sTile(coPctStr,'Dubbel % ('+coStr+')','var(--accent2)')+
-            sTile(avg.highFinish>0?avg.highFinish:'—','Hoogste finish','var(--success)')+
+            sTile(avg.highFinish>0?avg.highFinish:'—','Hoogste finish','var(--hit-text)')+
           '</div>'+
           '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px">'+
             sTile(avg.count180,'× 180','var(--warning)')+
@@ -11269,7 +11279,7 @@ function importStats(){
   if(updatedNames.length)msg+='Bijgewerkt: '+updatedNames.join(', ')+'. ';
   if(skipped.length)msg+='Niet geïmporteerd: '+skipped.join(', ')+' (geen geldige spelergegevens).';
   if(!msg)msg='Niets nieuws — alles was al aanwezig.';
-  setImportResult('✓ '+msg.trim(),'var(--success)');
+  setImportResult('✓ '+msg.trim(),'var(--hit-text)');
   document.getElementById('import-code').value='';
   renderStats();
 }
@@ -11483,7 +11493,7 @@ nextPlayer501=function(){
         var cell=cells.querySelector('[data-pi="'+h.player+'"]');
         // just flash bg
         var orig=cell?cell.style.background:'';
-        if(cell){cell.style.background='rgba(239,68,68,0.3)';setTimeout(function(){cell.style.background=orig;},400);}
+        if(cell){cell.style.background='var(--danger-tint-30)';setTimeout(function(){cell.style.background=orig;},400);}
       }
     } else if(h.won){
       playSound('checkout');
@@ -11719,7 +11729,7 @@ function _legTable(leg,li){
   return '<div class="leg-tbl">'+
     '<div class="leg-h"><span>Leg '+(li+1)+'</span>'+(leg.winner?'<span class="leg-w">'+_TROPHY+' '+_nm(leg.winner)+'</span>':'')+(co?'<span class="leg-co">'+_esc(co)+'</span>':'')+'</div>'+
     '<div class="win-card leg-card" style="--cols:'+names.length+'">'+
-      '<div class="ws-row ws-head"><span></span>'+names.map(function(n){return '<b class="notranslate" style="color:'+(n===leg.winner?'var(--success)':'var(--muted)')+'">'+_esc(n)+'</b>';}).join('')+'</div>'+
+      '<div class="ws-row ws-head"><span></span>'+names.map(function(n){return '<b class="notranslate" style="color:'+(n===leg.winner?'var(--hit-text)':'var(--muted)')+'">'+_esc(n)+'</b>';}).join('')+'</div>'+
       body+
     '</div></div>';
 }
@@ -11801,7 +11811,7 @@ function _renderHistoryImpl(){
             +'<span style="font-size:12px;color:var(--text)">'+_esc(r.label)+'</span>'
             +(r.halved
               ?'<span style="font-size:12px;font-weight:700;color:var(--danger)">Gehalveerd → '+_esc(r.newScore)+'</span>'
-              :'<span style="font-size:12px;font-weight:700;color:var(--success)">+'+_esc(r.pts)+' → '+_esc(r.newScore)+'</span>')
+              :'<span style="font-size:12px;font-weight:700;color:var(--hit-text)">+'+_esc(r.pts)+' → '+_esc(r.newScore)+'</span>')
             +'</div>';
         }).join('');
         if(_statsScope!=='friends')hiDetailHtml+='<button class="btn btn-sm" style="width:100%;margin-top:8px;justify-content:center" data-n="'+_esc(historySelectedPlayer)+'" data-k="'+_esc(_mkey(g))+'" onclick="event.stopPropagation();hiCorrectOpen(this.dataset.n,this.dataset.k)">Rondes corrigeren</button>';
@@ -11817,7 +11827,7 @@ function _renderHistoryImpl(){
     return _hdr+'<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:8px;overflow:hidden" class="fade-in">'+
       '<div onclick="toggleHistoryDetail(\''+detailId+'\')" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer">'+
         '<div style="display:flex;align-items:center;gap:8px">'+
-          (!g.opponents||!g.opponents.length?'':'<div style="background:'+(g.won?'rgba(34,197,94,.15)':'rgba(239,68,68,.1)')+';border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700;color:'+(g.won?'var(--success)':'var(--muted)')+'">'+
+          (!g.opponents||!g.opponents.length?'':'<div style="background:'+(g.won?'var(--success-tint-15)':'var(--danger-soft)')+';border-radius:6px;padding:3px 7px;font-size:12px;font-weight:700;color:'+(g.won?'var(--hit-text)':'var(--muted)')+'">'+
             (g.won?'Win':'Verlies')+
           '</div>')+
           '<div>'+
@@ -11833,7 +11843,7 @@ function _renderHistoryImpl(){
       '<div id="'+detailId+'" style="display:none;padding:0 14px 12px;border-top:1px solid var(--separator)">'+
         (detailHtml||'<div style="font-size:12px;color:var(--muted);padding-top:8px">Geen extra details beschikbaar</div>')+
         '<div style="margin-top:10px;text-align:right">'+
-          '<button data-n="'+_esc(historySelectedPlayer)+'" onclick="event.stopPropagation();deleteMatchEntry(this.dataset.n,'+i+')" style="background:rgba(239,68,68,.12);border:none;border-radius:6px;padding:5px 10px;cursor:pointer;color:var(--danger);font-size:12px;font-weight:600">Verwijderen</button>'+
+          '<button data-n="'+_esc(historySelectedPlayer)+'" onclick="event.stopPropagation();deleteMatchEntry(this.dataset.n,'+i+')" style="background:var(--danger-tint-12);border:none;border-radius:6px;padding:5px 10px;cursor:pointer;color:var(--danger);font-size:12px;font-weight:600">Verwijderen</button>'+
         '</div>'+
       '</div>'+
     '</div>';
@@ -11875,9 +11885,9 @@ function buildH2HBlock(filteredGames){
     var avgStr=d.avgCount>0?(Math.round(d.totalAvg/d.avgCount*10)/10)+'':'';
     return'<div style="display:flex;align-items:center;padding:6px 0;border-bottom:0.5px solid var(--separator);gap:8px">'+
       '<div class="notranslate" style="flex:1;font-size:13px;font-weight:600;color:var(--text)">'+_esc(opp)+'</div>'+
-      '<div style="text-align:center;min-width:36px"><div style="font-size:13px;font-weight:800;color:var(--success)">'+_esc(d.won)+'</div><div style="font-size:12px;color:var(--muted)">W</div></div>'+
+      '<div style="text-align:center;min-width:36px"><div style="font-size:13px;font-weight:800;color:var(--hit-text)">'+_esc(d.won)+'</div><div style="font-size:12px;color:var(--muted)">W</div></div>'+
       '<div style="text-align:center;min-width:36px"><div style="font-size:13px;font-weight:800;color:var(--danger)">'+_esc(losses)+'</div><div style="font-size:12px;color:var(--muted)">L</div></div>'+
-      '<div style="text-align:center;min-width:40px"><div style="font-size:13px;font-weight:800;color:'+(pct>=50?'var(--success)':'var(--danger)')+'">'+_esc(pct)+'%</div><div style="font-size:12px;color:var(--muted)">Win%</div></div>'+
+      '<div style="text-align:center;min-width:40px"><div style="font-size:13px;font-weight:800;color:'+(pct>=50?'var(--hit-text)':'var(--danger)')+'">'+_esc(pct)+'%</div><div style="font-size:12px;color:var(--muted)">Win%</div></div>'+
       (avgStr?'<div style="text-align:center;min-width:36px"><div style="font-size:13px;font-weight:800;color:var(--accent)">'+_esc(avgStr)+'</div><div style="font-size:12px;color:var(--muted)">Gem.</div></div>':'<div style="min-width:36px"></div>')+
     '</div>';
   }).join('');
@@ -11945,7 +11955,7 @@ function buildPersonalRecords(name){
       '<div style="background:var(--card);border-radius:var(--radius-sm);padding:7px;text-align:center"><div class="dv" style="font-size:17px;font-weight:800;color:var(--warning)">'+_esc(bestAvg)+'</div><div style="font-size:12px;color:var(--muted);margin-top:1px">Best gem.</div></div>'+
       '<div style="background:var(--card);border-radius:var(--radius-sm);padding:7px;text-align:center"><div class="dv" style="font-size:17px;font-weight:800;color:var(--accent)">'+_esc(bestHigh)+'</div><div style="font-size:12px;color:var(--muted);margin-top:1px">Hoogste beurt</div></div>'+
       '<div style="background:var(--card);border-radius:var(--radius-sm);padding:7px;text-align:center"><div class="dv" style="font-size:17px;font-weight:800;color:var(--accent2)">'+_esc(bestCo?bestCo+'%':'—')+'</div><div style="font-size:12px;color:var(--muted);margin-top:1px">Best dubbel %</div></div>'+
-      '<div style="background:var(--card);border-radius:var(--radius-sm);padding:7px;text-align:center"><div class="dv" style="font-size:17px;font-weight:800;color:var(--success)">'+_esc(maxStreak)+'</div><div style="font-size:12px;color:var(--muted);margin-top:1px">Win streak</div></div>'+
+      '<div style="background:var(--card);border-radius:var(--radius-sm);padding:7px;text-align:center"><div class="dv" style="font-size:17px;font-weight:800;color:var(--hit-text)">'+_esc(maxStreak)+'</div><div style="font-size:12px;color:var(--muted);margin-top:1px">Win streak</div></div>'+
     '</div>'+_bestLegCard(name);
 }
 
@@ -12222,7 +12232,7 @@ function renderCo121History(){
       '<span style="display:flex;gap:6px;align-items:center">'+
         '<span style="color:var(--muted)">'+h.darts+' pijl'+(h.darts!==1?'s':'')+'</span>'+
         (hit?
-          '<span style="background:rgba(34,197,94,.15);color:var(--success);padding:1px 7px;border-radius:10px;font-weight:700">✓ Raak</span>':
+          '<span style="background:var(--success-tint-15);color:var(--hit-text);padding:1px 7px;border-radius:10px;font-weight:700">✓ Raak</span>':
           '<span style="background:rgba(239,68,68,.1);color:var(--muted);padding:1px 7px;border-radius:10px">✕ Mis</span>')+
       '</span>'+
     '</div>';
@@ -12306,7 +12316,7 @@ function buildRcoStats(name){
   var h='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">'+
     tile(att?Math.round(hits/att*100)+'%':'—','Uitgegooid','var(--accent)')+
     tile(best||'—','Hoogste checkout','var(--accent2)')+
-    tile(bestPts,'Meeste punten','var(--success)')+'</div>';
+    tile(bestPts,'Meeste punten','var(--hit-text)')+'</div>';
   var keys=RCO_BRACKETS.map(function(b){return b[0]+'–'+Math.min(170,b[1]);}).filter(function(k){return brk[k]&&brk[k][1];});
   if(keys.length){
     h+='<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:4px 0 6px">Uitgegooid per bereik</div>'+

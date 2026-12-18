@@ -56,7 +56,9 @@ await T.t('geen nieuwe waarden: elke letterlijke tokenwaarde kwam al voor in faf
   ok(REF.length > 100000, 'faf50f0:index.html niet leesbaar via git (draai de test in de repository)');
   const rest = REF;
   // 4D-4a: bewust nieuwe waarden (K4: de dekking 96% van de bestaande meldingen blijft; waarde = --danger-fill resp. --hit op 96%). Exact vastgelegd, geen andere nieuwe waarden.
-  const NIEUW_4A = { '--toast-danger-bg': 'rgba(179,38,30,.96)', '--toast-success-bg': 'rgba(62,123,79,.96)' };
+  const NIEUW_4A = { '--toast-danger-bg': 'rgba(179,38,30,.96)', '--toast-success-bg': 'rgba(62,123,79,.96)',
+    // 4a-2: danger-tinten op de basis #FF3B30 (was Tailwind-rood rgba(239,68,68,…)); dekking per plek ongewijzigd, nieuwe RGB-waarde bewust
+    '--danger-tint-08': 'rgba(255,59,48,.08)', '--danger-tint-30': 'rgba(255,59,48,.3)', '--danger-edge-35': 'rgba(255,59,48,.35)' };
   const wrongNew = Object.entries(NIEUW_4A).filter(([n, v]) => (decl.find(d => d[0] === n) || [])[1] !== v).map(([n]) => n);
   ok(!wrongNew.length, 'nieuw 4D-4a-token ontbreekt of heeft een andere waarde: ' + wrongNew.join(', '));
   const lit = decl.filter(([n, v]) => !/^var\(/.test(v) && !(n in NIEUW_4A));
@@ -104,6 +106,15 @@ const MAP = [
   ['--board-green-edge', 'borderColor', ['lit', 'rgba(30,126,52,.3)']],
   ['--board-red-chip', 'backgroundColor', ['lit', 'rgba(217,35,45,.12)']],
   ['--board-green-chip', 'backgroundColor', ['lit', 'rgba(30,126,52,.12)']],
+  ['--success-tint-14', 'backgroundColor', ['lit', 'rgba(52,199,89,.14)']],
+  ['--success-tint-15', 'backgroundColor', ['lit', 'rgba(34,197,94,.15)']],
+  ['--success-tint-15-alt', 'backgroundColor', ['lit', 'rgba(46,204,113,.15)']],
+  ['--success-edge-30', 'borderColor', ['lit', 'rgba(34,197,94,.3)']],
+  ['--danger-tint-08', 'backgroundColor', ['lit', 'rgba(255,59,48,.08)']],
+  ['--danger-tint-12', 'backgroundColor', ['lit', 'rgba(255,59,48,.12)']],
+  ['--danger-tint-30', 'backgroundColor', ['lit', 'rgba(255,59,48,.3)']],
+  ['--danger-edge-20', 'borderColor', ['lit', 'rgba(255,59,48,.2)']],
+  ['--danger-edge-35', 'borderColor', ['lit', 'rgba(255,59,48,.35)']],
   ['--danger-fill', 'backgroundColor', ['lit', '#B3261E']],
   ['--toast-danger-bg', 'backgroundColor', ['lit', 'rgba(179,38,30,.96)']],
   ['--toast-success-bg', 'backgroundColor', ['lit', 'rgba(62,123,79,.96)']],

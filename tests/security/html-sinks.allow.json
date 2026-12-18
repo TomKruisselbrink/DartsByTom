@@ -386,7 +386,7 @@
   "renderCricket|(cur===1?'● ':'')+_nm(state.players[1])": "codeconstante of vast label uit de code",
   "renderShanghai|(isActive?'● ':'')+_nm(name)": "codeconstante of vast label uit de code",
   "_winStatsTable|state.players.map(function(n){return '<b class=\"notranslate\">'+_esc(n)": "getal: berekend door de code of uit de spelstatus van het lopende potje (state), niet uit opgeslagen of binnengekomen data",
-  "_legTable|names.map(function(n){return '<b class=\"notranslate\" style=\"color:'+(n===leg.winner?'var(--success)':'var(--muted)')": "getal: berekend door de code of uit de spelstatus van het lopende potje (state), niet uit opgeslagen of binnengekomen data",
+  "_legTable|names.map(function(n){return '<b class=\"notranslate\" style=\"color:'+(n===leg.winner?'var(--hit-text)':'var(--muted)')": "getal: berekend door de code of uit de spelstatus van het lopende potje (state), niet uit opgeslagen of binnengekomen data",
   "renderCo121|(isA?'● ':'')+_nm(name)": "codeconstante of vast label uit de code",
   "renderEliminatie|(isCur?'● ':'')+_nm(name)+_elChip": "codeconstante of vast label uit de code"
  }
