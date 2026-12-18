@@ -147,7 +147,7 @@ for (const mode of ['eigen', 'willekeurig']) for (const [w, h] of [[360, 640], [
   });
 }
 // tablet en kantine houden hun oorspronkelijke maten en kleuren (de 4D-2-tekstmaten zijn alleen voor de telefoon)
-await T.t('tablet en kantine: JS-teksten van 9/10/11 px blijven, Halve It-Mis houdt #FF8A7A (licht)', async () => {
+await T.t('tablet staand: JS-teksten van 9/10/11 px blijven; liggend ≥ 1000 px: kantinemaat ≥ 15 px (4D-3); Halve It-Mis houdt #FF8A7A (licht)', async () => {
   for (const [w, h] of [[768, 1024], [1280, 800], [1920, 1080]]) {
     const { p } = await page(b, { db: DB(...P4), viewport: { width: w, height: h }, ls: { theme: 'light' }, fast: 10 }); await open(p, 500);
     const r = {};
@@ -155,7 +155,8 @@ await T.t('tablet en kantine: JS-teksten van 9/10/11 px blijven, Halve It-Mis ho
       await p.evaluate(() => showScreen('screen-home')); await p.evaluate(G[g](2)); await wait(300);
       r[g] = await p.evaluate(() => { let min = 99; document.querySelectorAll('.screen.active *').forEach(e => { if (e.getBoundingClientRect().width < 2) return; if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return; min = Math.min(min, parseFloat(getComputedStyle(e).fontSize)); }); const m = [...document.querySelectorAll('#hi-root .g-miss')].find(e => e.getBoundingClientRect().width > 2); return { min, mis: m ? getComputedStyle(m).color : null }; });
     }
-    for (const g of ['cricket', 'afgooien', 'halveit']) ok(r[g].min < 12, `${w}×${h} ${g}: kleinste tekst ${r[g].min}px (oorspronkelijk < 12, geen telefoonregel)`);
+    // tablet staand: geen telefoonregel (JS-teksten blijven < 12 px); liggend vanaf 1000 px (4D-3) geldt de kantinemaat van minimaal 15 px (zie spelschermen-4d3)
+    for (const g of ['cricket', 'afgooien', 'halveit']) { if (w < 1000) ok(r[g].min < 12, `${w}×${h} ${g}: kleinste tekst ${r[g].min}px (oorspronkelijk < 12, geen telefoonregel)`); else ok(r[g].min >= 14.95, `${w}×${h} ${g}: kleinste tekst ${r[g].min}px (kantinemaat 4D-3, ≥ 15)`); }
     if (r.halveit.mis) eq(r.halveit.mis, 'rgb(255, 138, 122)', `${w}×${h} Halve It-Mis kleur`);
     await p.context().close();
   }

@@ -2280,6 +2280,106 @@ video {
   #rco-players.rco-grid .g-prow-top{line-height:1.15}
   #screen-randomco .rco-keys button{height:42px}
 }
+/* ═══ 4D-3: Halve It, Eliminatie, Afgooien en Cricket op grote liggende schermen (tablet liggend, 1280×800, kantine) ═══
+   Opstelling vanaf liggend 1000 px (grid: scorebord links, invoer rechts, onderaan uitgelijnd, max. 600 px) en schaal met de hoogte
+   (K6b: opstelling en schaal los; geen vaste kantineschaal). Telefoon en tablet staand: niets van dit blok. Minimum 15 px (K12b, kantine). */
+@media (orientation:landscape) and (min-width:1000px){
+  :root{--k-cap:clamp(15px,2.1vh,30px);--k-name:clamp(18px,2.8vh,44px);--k-score:clamp(28px,5.6vh,92px);--k-col:clamp(380px,32vw,600px);--k-gap:clamp(20px,2.5vw,40px)}
+  /* inline kleine tekst (9–14 px) in deze schermen naar de kantinemaat */
+  #hi-root [style*="font-size:9px"],#hi-root [style*="font-size: 9px"],#hi-root [style*="font-size:10px"],#hi-root [style*="font-size: 10px"],#hi-root [style*="font-size:11px"],#hi-root [style*="font-size: 11px"],
+  #hi-root [style*="font-size:12px"],#hi-root [style*="font-size: 12px"],#hi-root [style*="font-size:13px"],#hi-root [style*="font-size: 13px"],#hi-root [style*="font-size:14px"],#hi-root [style*="font-size: 14px"],
+  #afg-root [style*="font-size:9px"],#afg-root [style*="font-size: 9px"],#afg-root [style*="font-size:10px"],#afg-root [style*="font-size: 10px"],#afg-root [style*="font-size:11px"],#afg-root [style*="font-size: 11px"],
+  #afg-root [style*="font-size:12px"],#afg-root [style*="font-size: 12px"],#afg-root [style*="font-size:13px"],#afg-root [style*="font-size: 13px"],#afg-root [style*="font-size:14px"],#afg-root [style*="font-size: 14px"],
+  #eli-root [style*="font-size:9px"],#eli-root [style*="font-size: 9px"],#eli-root [style*="font-size:10px"],#eli-root [style*="font-size: 10px"],#eli-root [style*="font-size:11px"],#eli-root [style*="font-size: 11px"],
+  #eli-root [style*="font-size:12px"],#eli-root [style*="font-size: 12px"],#eli-root [style*="font-size:13px"],#eli-root [style*="font-size: 13px"],#eli-root [style*="font-size:14px"],#eli-root [style*="font-size: 14px"]{font-size:var(--k-cap)!important}
+  #hi-root .g-head-sub,#afg-root .g-head-sub,#afg-bull-content .g-head-sub,#eli-root .g-head-sub,#screen-cricket .g-head-sub{font-size:var(--k-cap)}
+  #hi-root .g-head-main,#afg-root .g-head-main,#afg-bull-content .g-head-main,#eli-root .g-head-main,#screen-cricket .g-head-main{font-size:clamp(30px,5vh,64px);line-height:1.05}
+  #hi-root .g-head-r,#afg-root .g-head-r,#afg-bull-content .g-head-r,#eli-root .g-head-r,#screen-cricket .g-head-r{font-size:var(--k-cap)}
+  #hi-root .g-head-r b,#afg-root .g-head-r b,#afg-bull-content .g-head-r b,#eli-root .g-head-r b{font-size:var(--k-name)}
+
+  /* ── Halve It: kop en rondes over de volle breedte, doel en spelers links, invoer rechts ── */
+  #hi-root .hi-content{display:grid!important;grid-template-columns:minmax(0,1fr) var(--k-col);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:var(--k-gap);overflow:hidden!important;padding:clamp(12px,1.6vh,24px) clamp(16px,2vw,40px) clamp(10px,1.4vh,20px)!important}
+  #hi-root .hi-content > .g-head{grid-column:1/3;grid-row:1;padding:0 0 clamp(8px,1.2vh,16px)!important}
+  #hi-root .hi-content > .hi-strip{grid-column:1/3;grid-row:2;padding:0 0 clamp(8px,1.2vh,16px)!important}
+  #hi-root .hi-strip .hs-row > div{font-size:var(--k-cap)!important;padding:.35em .7em!important;border-radius:var(--r-md)!important}
+  /* doelkaart over de volle breedte, boven spelers en invoer; vaste hoogte (past voor 1–6 spelers), inhoud in één rij: beurt links, doel midden, pijlen rechts */
+  #hi-root .hi-content > .hi-tcard{grid-column:1/3;grid-row:3;margin:0 0 clamp(8px,1.2vh,16px)!important;height:clamp(84px,17vh,200px);min-height:0;box-sizing:border-box;container-type:size;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:var(--sp-6);padding:0 clamp(16px,2vw,40px)!important;border-radius:var(--r-score-xl)!important}
+  #hi-root .hi-tcard > div{margin:0!important;flex:1 1 0;min-width:0}
+  #hi-root .hi-tcard > div:nth-child(2){flex:2 1 0}
+  #hi-root .hi-tbig{font-size:clamp(40px,min(64cqh,12vw),240px)!important;letter-spacing:-.02em!important;white-space:nowrap}
+  #hi-root .hi-tcard:has(.hi-tbig[style*="font-size:32px"]) .hi-tbig,#hi-root .hi-tcard:has(.hi-tbig[style*="font-size: 32px"]) .hi-tbig{font-size:clamp(24px,min(30cqh,4.4vw),80px)!important;white-space:normal;line-height:1.1!important}
+  #hi-root .hi-content > .hi-players{grid-column:1;grid-row:4;padding:0!important;gap:clamp(6px,1vh,14px)!important;align-self:stretch;min-height:0}
+  #hi-root .hi-prow{flex:1 1 0;min-height:clamp(38px,6.6vh,96px)!important;max-height:clamp(60px,11vh,140px);padding:0 clamp(14px,1.4vw,28px)!important;border-radius:var(--r-lg)!important}
+  #hi-root .hi-prow > div:first-child > .notranslate{font-size:var(--k-name)!important}
+  #hi-root .hi-prow > div:last-child > span:last-child{font-size:var(--k-score)!important;min-width:2.2em!important}
+  #hi-root .hi-content > .hi-input{grid-column:2;grid-row:4;align-self:end;padding:0!important;margin-top:0!important}
+  #hi-root .hi-input .hi-k{min-height:clamp(84px,13vh,160px)!important;padding:var(--sp-4) var(--sp-2)!important}
+  #hi-root .hi-input .hi-k > div:last-child{font-size:clamp(25px,4.2vh,64px)!important}
+  #hi-root .hi-input .g-miss{min-height:clamp(54px,8vh,100px)!important;font-size:var(--k-name)!important}
+  #hi-root #hi-input-area button{font-size:var(--k-cap)}
+  #hi-root.hi-tight .hi-tcard{position:static;box-shadow:none}
+
+  /* ── Eliminatie: spelers links, numpad rechts onderaan ── */
+  #eli-root{display:grid!important;grid-template-columns:minmax(0,1fr) var(--k-col);column-gap:var(--k-gap);padding:clamp(12px,1.6vh,24px) clamp(16px,2vw,40px) clamp(10px,1.4vh,20px)}
+  #eli-root > div:first-child{grid-column:1;min-height:0;padding:0!important;gap:clamp(8px,1.4vh,18px)!important}
+  #eli-root > div:last-child{grid-column:2;align-self:end;padding:0!important}
+  #eli-root .g-rows{flex:1 1 auto;min-height:0;gap:clamp(8px,1.2vh,16px)}
+  #eli-root .g-prow{padding:clamp(8px,1.4vh,20px) clamp(16px,1.6vw,32px);gap:clamp(6px,1vh,14px);border-radius:var(--r-xl)}
+  #eli-root .g-prow-name{font-size:var(--k-name)}
+  #eli-root .g-prow-meta{font-size:var(--k-cap)}
+  #eli-root .g-prow-score{font-size:var(--k-score)!important}
+  #eli-root .g-warn,#eli-root .g-warn *{font-size:var(--k-cap)}
+  #eli-root .x01-pad .btn{min-height:clamp(52px,8.4vh,112px)}
+  #eli-root .np-disp span,#eli-root .x01-input .x01-q,#eli-root .x01-input .btn-sm{font-size:var(--k-cap)!important}
+  #eli-root .np-disp{height:clamp(52px,7.4vh,96px)}
+  #eli-root .x01-input .btn-sm{height:clamp(46px,6.2vh,84px)}
+
+  /* ── Afgooien: volle breedte (niet de 760-kolom), spelers links, invoer rechts ── */
+  body:has(#screen-afgooien.active) #app-content{max-width:none}
+  #afg-root{display:grid!important;grid-template-columns:minmax(0,1fr) var(--k-col);column-gap:var(--k-gap);padding:clamp(12px,1.6vh,24px) clamp(16px,2vw,40px) clamp(10px,1.4vh,20px)}
+  #afg-root > div:first-child{grid-column:1;min-height:0}
+  #afg-root > div:last-child{grid-column:2;align-self:end}
+  #afg-root .x-card{padding:clamp(10px,1.6vh,22px) clamp(12px,1.2vw,24px)!important;border-radius:var(--r-xl)}
+  #afg-root .g-target{flex:1 1 0;min-height:0;container-type:size;justify-content:center}
+  #afg-root .g-target-big{font-size:clamp(72px,min(40cqh,14vw),320px)}
+  #afg-root .g-big3 button{height:clamp(84px,13vh,160px)}
+  #afg-root .g-big3 b{font-size:clamp(25px,4.2vh,64px)}
+  #afg-root .g-miss{min-height:clamp(54px,8vh,100px);font-size:var(--k-name)!important}
+  #afg-root .g-keys button{height:clamp(56px,9vh,120px);font-size:clamp(21px,3.2vh,44px)}
+
+  /* ── Afgooien, bullronde ("Wie begint?"): zelfde opstelling, invoer rechts ── */
+  body:has(#screen-afgooien-bull.active) #app-content{max-width:none}
+  #screen-afgooien-bull.active{height:100%}
+  #afg-bull-content{max-width:none!important;margin:0!important;height:100%;box-sizing:border-box!important;padding:clamp(12px,1.6vh,24px) clamp(16px,2vw,40px) clamp(10px,1.4vh,20px)!important}
+  #afg-bull-content .g-wrap{display:grid!important;grid-template-columns:minmax(0,1fr) var(--k-col);grid-template-rows:auto minmax(0,1fr);column-gap:var(--k-gap);height:100%;min-height:0}
+  #afg-bull-content .g-head{grid-column:1/3;grid-row:1}
+  #afg-bull-content .g-target{grid-column:1;grid-row:2;min-height:0;container-type:size;justify-content:center;margin-bottom:clamp(8px,1.2vh,16px)}
+  #afg-bull-content .g-target > .notranslate{font-size:clamp(40px,min(22cqh,10vw),200px)!important}
+  #afg-bull-content .g-input{grid-column:2;grid-row:2;align-self:end}
+  #afg-bull-content [style*="font-size:11px"],#afg-bull-content [style*="font-size:12px"],#afg-bull-content .g-note{font-size:var(--k-cap)!important}
+  #afg-bull-content .g-target-lbl{font-size:var(--k-cap)}
+  #afg-bull-content .g-sec[data-bull-num]{min-height:clamp(48px,6.6vh,84px)!important;font-size:var(--k-name)!important}
+  #afg-bull-content [data-bull-type="bull2"],#afg-bull-content [data-bull-type="bull1"]{min-height:clamp(76px,11vh,140px)!important;font-size:var(--k-name)!important}
+  #afg-bull-content .g-miss{min-height:clamp(54px,8vh,100px);font-size:var(--k-name)}
+  #afg-bull-content #afg-bull-back{min-height:clamp(46px,6vh,80px);font-size:var(--k-cap)}
+
+  /* ── Cricket: bord en invoer schalen met de hoogte ── */
+  #screen-cricket .cr-row{min-height:clamp(42px,6.4vh,96px)}
+  #screen-cricket .cr-row.head{padding:clamp(10px,1.6vh,24px) var(--sp-6)}
+  #screen-cricket .cr-lbl{font-size:clamp(19px,3.2vh,50px)!important}
+  #screen-cricket .cr-lbl[style*="14px"],#screen-cricket .cr-lbl[style*="16px"]{font-size:clamp(17px,2.6vh,42px)!important}
+  #screen-cricket .cr-pname{font-size:var(--k-cap)}
+  #screen-cricket .cr-pname[style*="font-size"]{font-size:var(--k-cap)!important}
+  #screen-cricket .cr-pscore{font-size:var(--k-score)}
+  #screen-cricket .cr-cell svg{width:clamp(22px,3.4vh,52px);height:clamp(22px,3.4vh,52px)}
+  #screen-cricket .g-seg button{height:clamp(42px,6.2vh,80px);font-size:var(--k-name)}
+  #screen-cricket .g-keys button{height:clamp(56px,9vh,120px);font-size:clamp(21px,3.4vh,48px)}
+  #screen-cricket .g-keys .g-miss{min-height:clamp(56px,9vh,120px)}
+}
+/* H1/I13: Halve It vulde lege hoogte met een effen zwart vlak (--bg) op elk scherm dat hoger is dan de inhoud: de achtergrond van de app blijft zichtbaar */
+@media (min-width:700px) and (min-height:700px){
+  #hi-root{background:transparent!important}
+}
 </style>
 </head>
 <body>
@@ -10026,7 +10126,7 @@ function renderHalveIt(){
   root.appendChild(glow);
 
   // ── Scrollable content ──
-  var content=document.createElement('div');
+  var content=document.createElement('div');content.className='hi-content';
   content.style.cssText='flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-index:1;overflow-y:auto;padding:12px 0 8px';
   root.appendChild(content);
   var _hiHead=document.createElement('div');
@@ -10036,7 +10136,7 @@ function renderHalveIt(){
   content.appendChild(_hiHead);
 
   // ── 1. RONDESTRIP ──
-  var strip=document.createElement('div');
+  var strip=document.createElement('div');strip.className='hi-strip';
   strip.style.cssText='padding:0 16px 12px;flex-shrink:0';
   var stripHdr=document.createElement('div');
   stripHdr.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:7px';
@@ -10106,7 +10206,7 @@ function renderHalveIt(){
   _buildHiPlayers(content);
 
   // ── 4. SCOREKNOPPEN ──
-  var inputWrap=document.createElement('div');
+  var inputWrap=document.createElement('div');inputWrap.className='hi-input';
   inputWrap.style.cssText='padding:12px 16px 0;flex-shrink:0;margin-top:auto';
 
   if(item.type==='num'){
@@ -10147,7 +10247,7 @@ function renderHalveIt(){
 }
 
 function _buildHiPlayers(content){
-  var playersWrap=document.createElement('div');
+  var playersWrap=document.createElement('div');playersWrap.className='hi-players';
   playersWrap.style.cssText='padding:0 16px;display:flex;flex-direction:column;gap:6px;flex-shrink:0';
   state.players.forEach(function(name,i){
     var isActive=i===state.currentPlayer;
