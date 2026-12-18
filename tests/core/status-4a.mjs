@@ -20,6 +20,16 @@ await T.t('statisch: geen Tailwind/iOS-kleuren meer in showToast en dartBadgeCol
   ok(!/#16a34a|#cc2222/i.test(badge) && !/#16a34a|#cc2222/i.test(rest.replace(/#cc2222[^\n]*singles/i, '')), 'oude badgekleur in de code');
   ok(!/#D9232D|#1E7E34/i.test(rest), 'letterlijk #D9232D/#1E7E34 buiten het tokenblok');
 });
+await T.t('statisch (stap 1): Halve It-bordtinten via tokens, dekkingen .30/.12/.09/.08 exact behouden', () => {
+  const tok = (n) => (src.slice(i0, i1).match(new RegExp('--' + n + ':\\s*([^;]+);')) || [])[1];
+  eq(tok('board-red-edge'), 'rgba(217,35,45,.3)'); eq(tok('board-green-edge'), 'rgba(30,126,52,.3)');
+  eq(tok('board-red-chip'), 'rgba(217,35,45,.12)'); eq(tok('board-green-chip'), 'rgba(30,126,52,.12)');
+  eq(tok('board-red-soft'), 'rgba(217,35,45,.09)'); eq(tok('board-green-soft'), 'rgba(30,126,52,.09)');
+  const lit = rest.match(/rgba\((217,\s*35,\s*45|30,\s*126,\s*52),\s*[\d.]+\)/g) || [];
+  ok(lit.length === 2 && lit.every(x => /\.08\)$/.test(x)), 'alleen de twee .08-knopachtergronden mogen letterlijk blijven, gevonden: ' + lit.join(' '));
+  ok(/var bc=isRed\?'var\(--board-red-edge\)':'var\(--board-green-edge\)'/.test(rest), 'D/T-knoprand gebruikt de edge-tokens niet');
+  ok(/rood:'var\(--board-red-chip\)'/.test(rest) && /groen:'var\(--board-green-chip\)'/.test(rest), 'kleurchips gebruiken de chip-tokens niet');
+});
 await T.t('statisch: functionele danger en bordkleur blijven gescheiden (K4 ≠ K5)', () => {
   const toast = fn('showToast'), badge = fn('dartBadgeColor');
   ok(!/board-/.test(toast), 'showToast gebruikt een bordkleur');

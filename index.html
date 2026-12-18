@@ -59,6 +59,10 @@
   --toast-success-bg:rgba(62,123,79,.96);  /* 4D-4a: succesmelding = --hit op 96% */
   --board-red-soft:rgba(217,35,45,.09);    /* 4D-4a: bordvak Halve It */
   --board-green-soft:rgba(30,126,52,.09);  /* 4D-4a: bordvak Halve It */
+  --board-red-edge:rgba(217,35,45,.3);     /* stap 1: rand van D/T-knoppen Halve It */
+  --board-green-edge:rgba(30,126,52,.3);   /* stap 1 */
+  --board-red-chip:rgba(217,35,45,.12);    /* stap 1: vulling kleurchips Halve It */
+  --board-green-chip:rgba(30,126,52,.12);  /* stap 1 */
   /* spelstatus (groep B) */
   --state-turn:var(--accent-soft);
   --state-hit:var(--hit);
@@ -10348,13 +10352,13 @@ function renderHiInputArea(item){
     el.innerHTML=
       '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;text-align:center">Raak een willekeurige double — 3x mis = score gehalveerd</div>'+
       '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">'+
-      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(function(n){var pos=HI_BOARD_ORDER.indexOf(n);var isRed=(pos%2===0);var bc=isRed?'rgba(217,35,45,.3)':'rgba(30,126,52,.3)';var bg=isRed?'var(--board-red-soft)':'var(--board-green-soft)';var tc=isRed?'var(--board-red)':'var(--board-green)';return'<button class="btn" style="padding:11px 4px;font-size:16px;font-weight:700;border-color:'+bc+';background:'+bg+';color:'+tc+'" onclick="hiAddPts('+(n*2)+')">D'+n+'</button>';}).join('')+
+      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(function(n){var pos=HI_BOARD_ORDER.indexOf(n);var isRed=(pos%2===0);var bc=isRed?'var(--board-red-edge)':'var(--board-green-edge)';var bg=isRed?'var(--board-red-soft)':'var(--board-green-soft)';var tc=isRed?'var(--board-red)':'var(--board-green)';return'<button class="btn" style="padding:11px 4px;font-size:16px;font-weight:700;border-color:'+bc+';background:'+bg+';color:'+tc+'" onclick="hiAddPts('+(n*2)+')">D'+n+'</button>';}).join('')+
       '<button class="btn" style="color:var(--muted);grid-column:span 5;padding:12px 6px;font-size:15px;border:1px solid var(--border)" onclick="hiAddPts(0)">Mis</button></div>';
   } else if(item.type==='treble'){
     el.innerHTML=
       '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;text-align:center">Raak een willekeurige triple — 3x mis = score gehalveerd</div>'+
       '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">'+
-      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(function(n){var pos=HI_BOARD_ORDER.indexOf(n);var isRed=(pos%2===0);var bc=isRed?'rgba(217,35,45,.3)':'rgba(30,126,52,.3)';var bg=isRed?'var(--board-red-soft)':'var(--board-green-soft)';var tc=isRed?'var(--board-red)':'var(--board-green)';return'<button class="btn" style="padding:11px 4px;font-size:16px;font-weight:700;border-color:'+bc+';background:'+bg+';color:'+tc+'" onclick="hiAddPts('+(n*3)+')">T'+n+'</button>';}).join('')+
+      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(function(n){var pos=HI_BOARD_ORDER.indexOf(n);var isRed=(pos%2===0);var bc=isRed?'var(--board-red-edge)':'var(--board-green-edge)';var bg=isRed?'var(--board-red-soft)':'var(--board-green-soft)';var tc=isRed?'var(--board-red)':'var(--board-green)';return'<button class="btn" style="padding:11px 4px;font-size:16px;font-weight:700;border-color:'+bc+';background:'+bg+';color:'+tc+'" onclick="hiAddPts('+(n*3)+')">T'+n+'</button>';}).join('')+
       '<button class="btn" style="color:var(--muted);grid-column:span 5;padding:12px 6px;font-size:15px;border:1px solid var(--border)" onclick="hiAddPts(0)">Mis</button></div>';
   } else if(item.type==='spec_double'||item.type==='spec_treble'){
     var _hitVal=item.type==='spec_double'?item.val*2:item.val*3;
@@ -10389,8 +10393,8 @@ function renderHiInputArea(item){
     var cBg={
       creme:_dark?'rgba(245,242,235,.12)':'rgba(160,140,100,.1)',
       zwart:_dark?'rgba(100,100,100,.14)':'rgba(60,60,60,.08)',
-      rood:'rgba(217,35,45,.12)',
-      groen:'rgba(30,126,52,.12)'
+      rood:'var(--board-red-chip)',
+      groen:'var(--board-green-chip)'
     };
     var cLbl={creme:'Crème',zwart:'Zwart',rood:'Rood',groen:'Groen'};
     // Dart indicator boxes
