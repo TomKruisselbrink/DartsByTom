@@ -107,6 +107,17 @@ const MUT = [
   { name: '4D-3: Halve It-doel zo groot dat de doelkaart zijn eigen tekst niet meer bevat', find: 'font-size:clamp(40px,min(64cqh,12vw),240px)!important', repl: 'font-size:clamp(40px,min(200cqh,12vw),240px)!important', only: 'core/spelschermen-4d3' },
   { name: '4D-3: Cricket-label (inline 14–16 px) weer klein', find: '#screen-cricket .cr-lbl[style*=\"14px\"],#screen-cricket .cr-lbl[style*=\"16px\"]{font-size:clamp(17px,2.6vh,42px)!important}', repl: '#screen-cricket .cr-lbl[style*=\"14px\"],#screen-cricket .cr-lbl[style*=\"16px\"]{font-size:11px!important}', only: 'core/spelschermen-4d3' },
   { name: '4D-3: grid-opstelling ook op de telefoon (media query te ruim)', find: '@media (orientation:landscape) and (min-width:1000px){\n  :root{--k-cap', repl: '@media (min-width:1px){\n  :root{--k-cap', only: 'core/spelschermen-4d3' },
+  { name: '4D-4a: foutmelding weer in Tailwind-rood (wit 3,76)', find: 'error:\'var(--toast-danger-bg)\'', repl: 'error:\'rgba(239,68,68,.96)\'', only: 'core/status-4a' },
+  { name: '4D-4a: foutmelding verliest zijn 96%-dekking (wordt 100%)', find: '--toast-danger-bg:rgba(179,38,30,.96)', repl: '--toast-danger-bg:rgba(179,38,30,1)', only: 'core/status-4a' },
+  { name: '4D-4a: succesmelding weer in Tailwind-groen (wit 2,28)', find: 'success:\'var(--toast-success-bg)\'', repl: 'success:\'rgba(34,197,94,.96)\'', only: 'core/status-4a' },
+  { name: '4D-4a: waarschuwing weer een amber vlak met witte tekst (K3: alleen tekst of rand)', find: 'warning:\'rgba(36,36,40,.93)\'', repl: 'warning:\'rgba(208,138,46,.96)\'', only: 'core/status-4a' },
+  { name: '4D-4a: waarschuwing zonder amber rand', find: 'var ring=type===\'warning\'?', repl: 'var ring=type===\'nooit\'?', only: 'core/status-4a' },
+  { name: '4D-4a: foutmelding gebruikt de bordkleur (K4 ≠ K5 niet meer gescheiden)', find: 'error:\'var(--toast-danger-bg)\'', repl: 'error:\'var(--board-red)\'', only: 'core/status-4a' },
+  { name: '4D-4a: --danger-fill niet meer #B3261E', find: '--danger-fill:var(--red-700);', repl: '--danger-fill:var(--red-500);', only: 'core/status-4a' },
+  { name: '4D-4a: badge-groen weer #16a34a (wit 3,30, C6)', find: 'return\'var(--board-green)\';          // outer bull', repl: 'return\'#16a34a\';          // outer bull', only: 'core/status-4a' },
+  { name: '4D-4a: dartbordrood weer #cc2222', find: '--board-red:#D9232D;', repl: '--board-red:#cc2222;', only: 'core/status-4a' },
+  { name: '4D-4a: --warning verandert mee naar amber (×180-kleur mag niet veranderen)', find: '--warning:var(--accent);', repl: '--warning:var(--amber-500);', only: 'core/status-4a' },
+  { name: '4D-4a: Halve It-bullknop weer met letterlijk groen (tokens niet consequent)', find: 'font-weight:700;color:var(--board-green);cursor:pointer">Bull (25)', repl: 'font-weight:700;color:#1E7E34;cursor:pointer">Bull (25)', only: 'core/status-4a' },
 ];
 const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); let bad = 0;
 for (const m of MUT) {

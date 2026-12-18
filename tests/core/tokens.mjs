@@ -24,6 +24,7 @@ await T.t('geen dubbele tokennamen, en geen naam die elders al bestond', () => {
 });
 // Gebruik (sinds 4C-2): elk token wordt gebruikt buiten het tokenblok, of via een ander gebruikt token, of staat hieronder met reden.
 const UNUSED_OK = {
+  '--danger-fill': '4D-4a: paletanker voor gevulde foutvlakken met witte tekst; de foutmelding gebruikt zijn 96%-variant --toast-danger-bg (zelfde kleur, zelfde dekking als voorheen); verdere gevulde foutvlakken horen bij 4a-2 e.v.',
   '--terra-500': 'paletanker; regels gebruiken --accent (zelfde vaste waarde). In 4C-3 wordt dit de bron van --accent',
   '--red-500': 'paletanker; regels gebruiken --danger (zelfde vaste waarde). In 4C-3 wordt dit de bron van --danger',
   '--state-win': 'geen CSS-regel met een eenduidige winnaarskleur; winst-tags gebruiken andere bestaande waarden (4D)',
@@ -54,7 +55,11 @@ try { REF = (await import('child_process')).execSync('git show faf50f0:index.htm
 await T.t('geen nieuwe waarden: elke letterlijke tokenwaarde kwam al voor in faf50f0', () => {
   ok(REF.length > 100000, 'faf50f0:index.html niet leesbaar via git (draai de test in de repository)');
   const rest = REF;
-  const lit = decl.filter(([, v]) => !/^var\(/.test(v));
+  // 4D-4a: bewust nieuwe waarden (K4: de dekking 96% van de bestaande meldingen blijft; waarde = --danger-fill resp. --hit op 96%). Exact vastgelegd, geen andere nieuwe waarden.
+  const NIEUW_4A = { '--toast-danger-bg': 'rgba(179,38,30,.96)', '--toast-success-bg': 'rgba(62,123,79,.96)' };
+  const wrongNew = Object.entries(NIEUW_4A).filter(([n, v]) => (decl.find(d => d[0] === n) || [])[1] !== v).map(([n]) => n);
+  ok(!wrongNew.length, 'nieuw 4D-4a-token ontbreekt of heeft een andere waarde: ' + wrongNew.join(', '));
+  const lit = decl.filter(([n, v]) => !/^var\(/.test(v) && !(n in NIEUW_4A));
   const esc = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/,/g, ',\\s*');
   const missing = lit.filter(([, v]) => !new RegExp('(^|[^\\w.#-])' + esc(v) + '(?![\\w])', 'i').test(rest)).map(([n, v]) => `${n}: ${v}`);
   ok(!missing.length, 'waarde komt nergens anders voor (nieuw?): ' + missing.join('; '));
@@ -89,6 +94,15 @@ const MAP = [
   ['--sage-300', 'color', ['var', '--accent2']],
   ['--accent-ring', 'color', ['lit', 'rgba(185,78,42,.35)']],
   ['--text-on-fill', 'color', ['lit', '#ffffff']],
+  // 4D-4a: nieuwe tokens, bron = de letterlijke waarde die ze vervangen (K3/K4/K5)
+  ['--amber-500', 'color', ['lit', '#D08A2E']],
+  ['--board-red', 'color', ['lit', '#D9232D']],
+  ['--board-green', 'color', ['lit', '#1E7E34']],
+  ['--board-red-soft', 'backgroundColor', ['lit', 'rgba(217,35,45,.09)']],
+  ['--board-green-soft', 'backgroundColor', ['lit', 'rgba(30,126,52,.09)']],
+  ['--danger-fill', 'backgroundColor', ['lit', '#B3261E']],
+  ['--toast-danger-bg', 'backgroundColor', ['lit', 'rgba(179,38,30,.96)']],
+  ['--toast-success-bg', 'backgroundColor', ['lit', 'rgba(62,123,79,.96)']],
   // componenten (4C-3): bron = het bestaande element in faf50f0 (['el', selector, eigenschap, pseudo?])
   ['--nav-bg', 'backgroundColor', ['el', '#pill-nav', 'backgroundColor']],
   ['--nav-border', 'borderTopColor', ['el', '#pill-nav', 'borderTopColor']],

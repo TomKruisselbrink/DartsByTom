@@ -36,6 +36,9 @@
   --red-300:#FF8A7A;    /* .g-miss donker */
   --red-500:#FF3B30;    /* --danger */
   --red-700:#B3261E;    /* .g-miss licht */
+  --amber-500:#D08A2E;  /* 4D-4a (K3): waarschuwing alleen als tekst of rand, nooit als vlak met witte tekst */
+  --board-red:#D9232D;  /* 4D-4a (K5): dartbord en uitgooi-badges, nooit voor status */
+  --board-green:#1E7E34;  /* 4D-4a (K5): dartbord en uitgooi-badges, nooit voor status */
   /* interface (donker = standaard; licht hieronder) */
   --text-muted:var(--muted);
   --text-soft:#C9BFB8;          /* --su-soft */
@@ -51,6 +54,11 @@
   --hit-soft:rgba(62,123,79,.28);      /* .g-chip */
   --danger-text:var(--red-300);
   --danger-soft:rgba(255,59,48,.1);    /* .btn-danger */
+  --danger-fill:var(--red-700);        /* 4D-4a (K4): gevuld foutvlak met witte tekst (wit 6,54); --danger blijft de basis voor randen en tinten */
+  --toast-danger-bg:rgba(179,38,30,.96);   /* 4D-4a: foutmelding = --danger-fill op 96% (zelfde dekking als voorheen) */
+  --toast-success-bg:rgba(62,123,79,.96);  /* 4D-4a: succesmelding = --hit op 96% */
+  --board-red-soft:rgba(217,35,45,.09);    /* 4D-4a: bordvak Halve It */
+  --board-green-soft:rgba(30,126,52,.09);  /* 4D-4a: bordvak Halve It */
   /* spelstatus (groep B) */
   --state-turn:var(--accent-soft);
   --state-hit:var(--hit);
@@ -7773,13 +7781,14 @@ window.addEventListener('resize',_hsAll);
 (function(){var _t=null;try{new MutationObserver(function(){clearTimeout(_t);_t=setTimeout(_hsAll,60);}).observe(document.body,{childList:true,subtree:true});}catch(e){/*stil: observer niet beschikbaar*/}})();
 function showToast(msg,type){
   // type: 'error'|'warning'|'success'|'info'
-  var bg={error:'rgba(239,68,68,.96)',warning:'rgba(255,149,0,.96)',success:'rgba(34,197,94,.96)',info:'rgba(36,36,40,.93)'}[type]||'rgba(36,36,40,.93)';
+  var bg={error:'var(--toast-danger-bg)',warning:'rgba(36,36,40,.93)',success:'var(--toast-success-bg)',info:'rgba(36,36,40,.93)'}[type]||'rgba(36,36,40,.93)';
+  var ring=type==='warning'?',inset 0 0 0 1.5px var(--amber-500)':'';
   var t=document.createElement('div');
   t.style.cssText='position:fixed;top:calc(env(safe-area-inset-top) + 72px);left:50%;'+
     'transform:translateX(-50%) translateY(18px) scale(.92);'+
     'background:'+bg+';color:#fff;padding:9px 20px;border-radius:22px;'+
     'font-size:14px;font-weight:700;white-space:nowrap;z-index:9999;pointer-events:none;'+
-    'backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 4px 20px rgba(0,0,0,.35);'+
+    'backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 4px 20px rgba(0,0,0,.35)'+ring+';'+
     'animation:toastIn .28s cubic-bezier(.34,1.56,.64,1) forwards';
   t.textContent=msg;
   document.body.appendChild(t);
@@ -8825,10 +8834,10 @@ function dartBadgeColor(d){
   var isTriple=d.charAt(0)==='T';
   var numStr=isDouble||isTriple?d.slice(1):d;
   var n=parseInt(numStr);
-  if(d==='Bull'||d==='bull'||n===25)return'#16a34a';          // outer bull — green
-  if(d==='D-Bull'||d==='D-bull'||n===50)return'#cc2222';      // bullseye — red
+  if(d==='Bull'||d==='bull'||n===25)return'var(--board-green)';          // outer bull — green
+  if(d==='D-Bull'||d==='D-bull'||n===50)return'var(--board-red)';      // bullseye — red
   if(isDouble||isTriple){
-    return DART_RED_NUMS[n]?'#cc2222':'#16a34a';              // red or green sector
+    return DART_RED_NUMS[n]?'var(--board-red)':'var(--board-green)';              // red or green sector
   }
   // Single: use same sector color but lighter/darker variant
   return DART_RED_NUMS[n]?'#374151':'#4b5563';                 // dark grey tones for singles
@@ -10339,13 +10348,13 @@ function renderHiInputArea(item){
     el.innerHTML=
       '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;text-align:center">Raak een willekeurige double — 3x mis = score gehalveerd</div>'+
       '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">'+
-      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(function(n){var pos=HI_BOARD_ORDER.indexOf(n);var isRed=(pos%2===0);var bc=isRed?'rgba(217,35,45,.3)':'rgba(30,126,52,.3)';var bg=isRed?'rgba(217,35,45,.09)':'rgba(30,126,52,.09)';var tc=isRed?'#D9232D':'#1E7E34';return'<button class="btn" style="padding:11px 4px;font-size:16px;font-weight:700;border-color:'+bc+';background:'+bg+';color:'+tc+'" onclick="hiAddPts('+(n*2)+')">D'+n+'</button>';}).join('')+
+      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(function(n){var pos=HI_BOARD_ORDER.indexOf(n);var isRed=(pos%2===0);var bc=isRed?'rgba(217,35,45,.3)':'rgba(30,126,52,.3)';var bg=isRed?'var(--board-red-soft)':'var(--board-green-soft)';var tc=isRed?'var(--board-red)':'var(--board-green)';return'<button class="btn" style="padding:11px 4px;font-size:16px;font-weight:700;border-color:'+bc+';background:'+bg+';color:'+tc+'" onclick="hiAddPts('+(n*2)+')">D'+n+'</button>';}).join('')+
       '<button class="btn" style="color:var(--muted);grid-column:span 5;padding:12px 6px;font-size:15px;border:1px solid var(--border)" onclick="hiAddPts(0)">Mis</button></div>';
   } else if(item.type==='treble'){
     el.innerHTML=
       '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;text-align:center">Raak een willekeurige triple — 3x mis = score gehalveerd</div>'+
       '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">'+
-      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(function(n){var pos=HI_BOARD_ORDER.indexOf(n);var isRed=(pos%2===0);var bc=isRed?'rgba(217,35,45,.3)':'rgba(30,126,52,.3)';var bg=isRed?'rgba(217,35,45,.09)':'rgba(30,126,52,.09)';var tc=isRed?'#D9232D':'#1E7E34';return'<button class="btn" style="padding:11px 4px;font-size:16px;font-weight:700;border-color:'+bc+';background:'+bg+';color:'+tc+'" onclick="hiAddPts('+(n*3)+')">T'+n+'</button>';}).join('')+
+      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(function(n){var pos=HI_BOARD_ORDER.indexOf(n);var isRed=(pos%2===0);var bc=isRed?'rgba(217,35,45,.3)':'rgba(30,126,52,.3)';var bg=isRed?'var(--board-red-soft)':'var(--board-green-soft)';var tc=isRed?'var(--board-red)':'var(--board-green)';return'<button class="btn" style="padding:11px 4px;font-size:16px;font-weight:700;border-color:'+bc+';background:'+bg+';color:'+tc+'" onclick="hiAddPts('+(n*3)+')">T'+n+'</button>';}).join('')+
       '<button class="btn" style="color:var(--muted);grid-column:span 5;padding:12px 6px;font-size:15px;border:1px solid var(--border)" onclick="hiAddPts(0)">Mis</button></div>';
   } else if(item.type==='spec_double'||item.type==='spec_treble'){
     var _hitVal=item.type==='spec_double'?item.val*2:item.val*3;
@@ -10374,8 +10383,8 @@ function renderHiInputArea(item){
     var cStroke={
       creme:_dark?'#F5F2EB':'#8B7B5E',
       zwart:_dark?'#aaa':'#444',
-      rood:'#D9232D',
-      groen:'#1E7E34'
+      rood:'var(--board-red)',
+      groen:'var(--board-green)'
     };
     var cBg={
       creme:_dark?'rgba(245,242,235,.12)':'rgba(160,140,100,.1)',
@@ -10434,8 +10443,8 @@ function renderHiInputArea(item){
         }).join('')+
         '</div>'+
         '<div style="display:flex;gap:6px;margin-bottom:4px">'+
-          '<button onclick="hiSegSelectNum(25)" style="flex:1;padding:8px;border-radius:var(--radius-sm);border:1px solid #1E7E34;background:rgba(30,126,52,.08);font-size:14px;font-weight:700;color:#1E7E34;cursor:pointer">Bull (25)</button>'+
-          '<button onclick="hiSegSelectNum(50)" style="flex:1;padding:8px;border-radius:var(--radius-sm);border:1px solid #D9232D;background:rgba(217,35,45,.08);font-size:14px;font-weight:700;color:#D9232D;cursor:pointer">D-Bull (50)</button>'+
+          '<button onclick="hiSegSelectNum(25)" style="flex:1;padding:8px;border-radius:var(--radius-sm);border:1px solid var(--board-green);background:rgba(30,126,52,.08);font-size:14px;font-weight:700;color:var(--board-green);cursor:pointer">Bull (25)</button>'+
+          '<button onclick="hiSegSelectNum(50)" style="flex:1;padding:8px;border-radius:var(--radius-sm);border:1px solid var(--board-red);background:rgba(217,35,45,.08);font-size:14px;font-weight:700;color:var(--board-red);cursor:pointer">D-Bull (50)</button>'+
         '</div>';
     }
     el.innerHTML=

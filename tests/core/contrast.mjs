@@ -31,8 +31,9 @@ const SOURCES = () => {
   const setup = document.getElementById('screen-setup');
   const tgt = document.querySelector('#screen-atc .g-target') || document.querySelector('.g-target');
   const tgtBg = tgt ? getComputedStyle(tgt).backgroundColor : v('--card');
-  const toast = type => { const n0 = document.body.children.length; showToast('__ct_' + type, type); const el = [...document.body.children].slice(n0).find(e => (e.textContent || '').startsWith('__ct_')); const c = el ? el.style.background || getComputedStyle(el).backgroundColor : null; if (el) el.remove(); return c; };
+  const toast = type => { const n0 = document.body.children.length; showToast('__ct_' + type, type); const el = [...document.body.children].slice(n0).find(e => (e.textContent || '').startsWith('__ct_')); const c = el ? getComputedStyle(el).backgroundColor : null; if (el) el.remove(); return c; };  // 4D-4a: berekende kleur (de bron is nu een token)
   // dartbordkleuren uit de app-functie zelf
+  const res = c => { const d = document.createElement('div'); d.style.background = c; document.body.appendChild(d); const r = getComputedStyle(d).backgroundColor; d.remove(); return r; };  // 4D-4a: dartBadgeColor geeft nu var(--board-…)
   let red = null, green = null, sRed = null, sGreen = null;
   for (let n = 1; n <= 20; n++) { const c = dartBadgeColor('T' + n), s = dartBadgeColor(String(n)); if (DART_RED_NUMS[n]) { red = red || c; sRed = sRed || s; } else { green = green || c; sGreen = sGreen || s; } }
   const players = []; for (let i = 0; i < 400 && players.length < 7; i++) { const c = _frColor('speler' + i); if (!players.includes(c)) players.push(c); }
@@ -43,7 +44,7 @@ const SOURCES = () => {
     missText: parse(probe('#screen-atc', 'g-miss', 'color')),
     targetBig: parse(probe('#screen-atc .g-target', 'g-target-big', 'color')), targetBg: onStops(tgtBg),
     white: [255, 255, 255, 1], accent: parse(v('--accent')), hitFill: parse(probe('#screen-atc', 'g-hit', 'backgroundColor')), danger: parse(v('--danger')),
-    boardRed: parse(red), boardGreen: parse(green), singleRed: parse(sRed), singleGreen: parse(sGreen),
+    boardRed: parse(res(red)), boardGreen: parse(res(green)), singleRed: parse(res(sRed)), singleGreen: parse(res(sGreen)),
     stopText: parse(getComputedStyle(document.querySelector('#game-controls .gc-stop')).color), gameBar: onStops(getComputedStyle(document.getElementById('game-controls')).backgroundColor),
     team: (typeof AFG_TEAM_COLORS !== 'undefined' ? AFG_TEAM_COLORS : []).map(parse), player: players.map(parse),
     toastSuccess: toast('success'), toastWarning: toast('warning'), toastError: toast('error'), toastInfo: toast('info'),
