@@ -2,22 +2,6 @@
   "_uitleg": "Contrast-classificatie voor tests/core/contrast.mjs (Tom, 23-11-2026). Drie soorten: (1) 'afwijkingen' = gemeten bestaande problemen, vastgelegd als nulmeting van faf50f0; NIET geaccepteerd als voldoende kwaliteit, op te lossen in 4D. De test faalt niet op de vastgelegde waarde, wel als de waarde verder daalt (ernstiger) of als een andere combinatie onvoldoende wordt. (2) 'geaccepteerd' = uitzonderingen die Tom bewust heeft goedgekeurd; nu leeg. (3) 'nietMeetbaar' = combinaties die nog niet gemeten kunnen worden; die zijn niet gecontroleerd en gelden niet als uitzondering. Wijzigen alleen met akkoord van Tom.",
   "afwijkingen": [
     {
-      "c": "C1",
-      "pair": "doelgetal/doelvlak",
-      "themas": [
-        "donker",
-        "auto-donker"
-      ],
-      "status": "bestaande afwijking (nulmeting faf50f0)",
-      "geaccepteerd": false,
-      "aandacht": "4D",
-      "reden": "accent #B94E2A als groot doelgetal op donkere kaart (2,78). Voorstel K7: in donker #E07A55. 4D.",
-      "gemeten": {
-        "donker": 2.78,
-        "auto-donker": 2.84
-      }
-    },
-    {
       "c": "C2",
       "pair": "muted/bg",
       "themas": [
@@ -70,26 +54,6 @@
       }
     },
     {
-      "c": "C6",
-      "pair": "wit/bord-groen",
-      "themas": [
-        "donker",
-        "licht",
-        "auto-donker",
-        "auto-licht"
-      ],
-      "status": "bestaande afwijking (nulmeting faf50f0)",
-      "geaccepteerd": false,
-      "aandacht": "4D",
-      "reden": "uitgooi-badge #16a34a (3,30). Opgelost door K5 (#1E7E34). 4D.",
-      "gemeten": {
-        "donker": 3.3,
-        "licht": 3.3,
-        "auto-donker": 3.3,
-        "auto-licht": 3.3
-      }
-    },
-    {
       "c": "C7",
       "pair": "wit/speler",
       "themas": [
@@ -123,66 +87,6 @@
           "#2E8C9A": 3.94,
           "#D08A2E": 2.85
         }
-      }
-    },
-    {
-      "c": "C8",
-      "pair": "wit/melding-succes",
-      "themas": [
-        "donker",
-        "licht",
-        "auto-donker",
-        "auto-licht"
-      ],
-      "status": "bestaande afwijking (nulmeting faf50f0)",
-      "geaccepteerd": false,
-      "aandacht": "4D",
-      "reden": "meldingen in Tailwind-groen (2,28). Opgelost door K4. 4D.",
-      "gemeten": {
-        "donker": 2.42,
-        "licht": 2.23,
-        "auto-donker": 2.42,
-        "auto-licht": 2.23
-      }
-    },
-    {
-      "c": "C8",
-      "pair": "wit/melding-waarschuwing",
-      "themas": [
-        "donker",
-        "licht",
-        "auto-donker",
-        "auto-licht"
-      ],
-      "status": "bestaande afwijking (nulmeting faf50f0)",
-      "geaccepteerd": false,
-      "aandacht": "4D",
-      "reden": "meldingen in iOS-oranje (2,20). Opgelost door K4. 4D.",
-      "gemeten": {
-        "donker": 2.35,
-        "licht": 2.15,
-        "auto-donker": 2.35,
-        "auto-licht": 2.15
-      }
-    },
-    {
-      "c": "C8",
-      "pair": "wit/melding-fout",
-      "themas": [
-        "donker",
-        "licht",
-        "auto-donker",
-        "auto-licht"
-      ],
-      "status": "bestaande afwijking (nulmeting faf50f0)",
-      "geaccepteerd": false,
-      "aandacht": "4D",
-      "reden": "meldingen in Tailwind-rood (3,76). Opgelost door K4. 4D.",
-      "gemeten": {
-        "donker": 3.98,
-        "licht": 3.63,
-        "auto-donker": 3.98,
-        "auto-licht": 3.63
       }
     },
     {
