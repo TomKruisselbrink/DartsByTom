@@ -73,7 +73,7 @@ await T.t('andere spelsoorten: titel en instellingen (eliminatie tot 301, legs B
   await p.evaluate(() => { _x01Reset && _x01Reset(); }); await p.evaluate(() => { saveRematchConfig(); });
   // direct een geldig record via de echte schrijver en echte entries is al bewezen; hier alleen de titelopbouw voor alle soorten op basis van _doneRead-uitvoer
   const t = await p.evaluate(() => [['eliminatie', { gameType: 'eliminatie', eliTarget: 301, eliDoubleOut: true }], ['501', { gameType: '501', x01Start: 501, doubleOut: true, matchFormat: 'bestof', matchN: 3, matchSets: 1 }], ['301', { gameType: '301', x01Start: 301, doubleOut: false, matchFormat: 'firstto', matchN: 2, matchSets: 2 }], ['cricket', { gameType: 'cricket' }]].map(([g, c]) => _homeLastTitle(c)));
-  eq(t.map(x => x.t + '|' + x.sub), ['Eliminatie|tot 301 · double out', '501|Double out · Best of 3', '301|Single out · First to 2 · 2 sets', 'Cricket|'], 'titels'); await p.close();
+  eq(t.map(x => x.t + '|' + x.sub), ['Eliminatie|tot 301 · double out', '501|Double out · Best of 3', '301|Single out · Sets FT2 · Legs FT2', 'Cricket|'], 'titels'); await p.close();
 });
 
 await T.t('kaart opent de wedstrijdgeschiedenis (klik en toetsenbord), zonder replay-actie of knoppen; er wordt niets gestart of opgeslagen', async () => {

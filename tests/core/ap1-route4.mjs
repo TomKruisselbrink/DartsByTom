@@ -43,7 +43,7 @@ const ASK = () => p.evaluate(() => { const o = document.querySelector('.ask-ov')
 const CNT = () => p.evaluate(() => JSON.parse(JSON.stringify(window.__c)));
 const REMATCH = () => p.evaluate(() => document.getElementById('btn-rematch').click());
 const PICK = (i) => p.evaluate(i => document.querySelector('#game-sheet .rm-pl[data-i="' + i + '"]').click(), i);
-const ARGS = (i) => JSON.stringify(['501', ['Tom', 'Henk'], false, 'firstto', 1, 1, 501, i]);
+const ARGS = (i) => JSON.stringify(['501', ['Tom', 'Henk'], false, 'firstto', 1, 1, 501, i, { v: 1, legs: { fmt: 'firstto', n: 1 }, sets: null }]); // v254: 9e argument = wedstrijdregels
 
 await T.t('echte route: winscherm heeft geen darts_live meer en toont de Rematch-knop', async () => {
   await WIN();
@@ -70,7 +70,7 @@ await T.t('rematch met Loting: één loting, één start, geen dialoog', async (
 
 await T.t('solo-potje: rematch start direct (geen blad), één start, geen dialoog', async () => {
   await WIN(['Tom']); await REMATCH(); await wait(600);
-  const c = await CNT(); eq(c.launch, 1, 'één start'); eq(c.args[0], JSON.stringify(['501', ['Tom'], false, 'firstto', 1, 1, 501, 0]), 'instellingen'); ok(!(await ASK()), 'geen dialoog');
+  const c = await CNT(); eq(c.launch, 1, 'één start'); eq(c.args[0], JSON.stringify(['501', ['Tom'], false, 'firstto', 1, 1, 501, 0, { v: 1, legs: { fmt: 'firstto', n: 1 }, sets: null }]), 'instellingen'); ok(!(await ASK()), 'geen dialoog');
 });
 
 await T.t('afwijkend pad: darts_live toch aanwezig op het winscherm (S1/S2/S8) → potje-tekst, blad opent niet, niets gewijzigd', async () => {

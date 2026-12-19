@@ -3278,6 +3278,8 @@ var I18N={
 // Werkt via een MutationObserver: ook meldingen, pop-ups en teksten met namen/getallen (via patronen).
 var _lang=(function(){try{return localStorage.getItem('lang')||'nl';}catch(e){return 'nl';}})();
 var I18N_PATTERNS=[
+[/^Eerst (\d+) (legs?|sets?) wint de (set|wedstrijd)$/,function(m){return 'First to '+m[1]+' '+m[2]+' wins the '+(m[3]==='set'?'set':'match');}],
+[/^Legs totaal (\d+–\d+)$/,'Legs total $1'],
 [/^Foutlog \((\d+)\)$/,'Error log ($1)'],
 [/^(Punten|Score|Doelen gehaald) per speler( en de winnaar\.|\.)$/,function(m){var l={Punten:'Points',Score:'Score','Doelen gehaald':'Targets hit'}[m[1]];return l+' per player'+(m[2]==='.'?'.':' and the winner.');}],
 [/^Winnaar kan hier niet aangepast worden: het potje van (.+) staat niet op dit apparaat\.$/,"The winner can't be changed here: the game of $1 isn't on this device."],
@@ -4699,9 +4701,9 @@ function callerRequire(){
 }
 function setSoundEnabled(v){soundEnabled=v;localStorage.setItem('darts_sound',v?'1':'0');}
 var doubleOut=true;
-var matchFormat='firstto'; // 'firstto' or 'bestof'
-var matchN=2;             // legs to win/play
-var matchSets=1;          // sets (1 = no sets)
+// v254: setup van sets en legs, onafhankelijk (zie "Wedstrijdmodel"). Elk blok onthoudt per formaat zijn laatst gekozen aantal.
+var setupRules={v:1,legs:{fmt:'firstto',n:2},sets:null};
+var _mmMem={legs:{firstto:2,bestof:3},sets:{firstto:2,bestof:3}};
 var atcMode='basic';      // 'basic' (raak/mis) or 'pts' (enkel/dubbel/triple)
 var shHalveOpt=false;     // halveer bij 3 misses
 var eliTarget=301;        // eliminatie doelscore
@@ -5458,6 +5460,49 @@ function frSendHistory(local){
   _lsSet('darts_outbox',out);_outboxFlush();
   showToast(games.length+' potjes worden naar '+lk.username+' gestuurd','success');
 }
+// ── Uitslag in Statistieken/Geschiedenis (v254) ── PUUR: leest alleen, schrijft nooit naar een record.
+// Regels: geldig setResult → "Sets x–y" (nieuwe setwedstrijd met ook een geldig legResult: "Sets x–y · Legs totaal a–b");
+// setwedstrijd (matchRules.sets, matchFormat met "sets" of een setResult aanwezig) zonder geldig setResult → géén uitslag
+// (ook niet uit legResult: oude setwedstrijden bewaarden daar "0–0"); gewone wedstrijd met geldig legResult → "Legs a–b";
+// al het andere (0–0, rommel, ontbrekend) → niets. 0–0 is alleen een ongeldige uitslag voor AFGERONDE resultaten; live-scores raken dit niet.
+// Perspectief: bij een 2-spelers- of 2-tegen-2-structuur met een boolean `won` en twee verschillende getallen komt de eigen score eerst
+// (de winnaar heeft in de beslissende uitslag het grootste getal: zonder sets legResult, met sets setResult). Anders blijft de tekst zoals opgeslagen.
+function _resValid(s){return typeof s==='string'&&/^\d+(–\d+)+$/.test(s)&&!/^0+(–0+)*$/.test(s);}
+function _resPersp(g,s,decider){
+  try{
+    if(typeof g.won!=='boolean')return s;
+    var two=Array.isArray(g.opponents)&&g.opponents.length===1&&!(Array.isArray(g.partners)&&g.partners.length);
+    var team=Array.isArray(g.partners)&&g.partners.length===1&&Array.isArray(g.opponents)&&g.opponents.length===2;
+    if(!two&&!team)return s;
+    var d=/^(\d+)–(\d+)$/.exec(decider),x=/^(\d+)–(\d+)$/.exec(s);
+    if(!d||!x)return s;
+    var a=+d[1],b=+d[2];if(a===b)return s;
+    return ((a>b)===g.won)?s:(x[2]+'–'+x[1]);
+  }catch(e){_errLog(e,'_resPersp');return s;}
+}
+function _resText(g){
+  try{
+    if(!g||typeof g!=='object')return '';
+    var nr=mmNormalize(g.matchRules),newSet=!!(nr&&nr.sets);
+    var hasSR=g.setResult!==undefined&&g.setResult!==null&&g.setResult!=='';
+    var setEv=newSet||(typeof g.matchFormat==='string'&&/sets/i.test(g.matchFormat))||hasSR;
+    if(hasSR&&_resValid(g.setResult)){
+      var sr=_resPersp(g,g.setResult,g.setResult),t='Sets '+sr;
+      if(newSet&&_resValid(g.legResult))t+=' · Legs totaal '+_resPersp(g,g.legResult,g.setResult);
+      return t;
+    }
+    if(setEv)return '';
+    if(_resValid(g.legResult))return 'Legs '+_resPersp(g,g.legResult,g.legResult);
+    return '';
+  }catch(e){_errLog(e,'_resText');return '';}
+}
+// Weergavekopie van een potje voor lijsten die setResult/legResult zelf met 'Sets '/'Legs ' voorvoegen: dezelfde uitslagtekst als _resText.
+// Het record zelf blijft ongemoeid (ondiepe kopie, nooit teruggeschreven).
+function _resView(g){
+  var t=_resText(g),c=Object.assign({},g);delete c.setResult;delete c.legResult;
+  if(/^Sets /.test(t))c.setResult=t.slice(5);else if(/^Legs /.test(t))c.legResult=t.slice(5);
+  return c;
+}
 function _hash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return 'h'+(h>>>0).toString(36)+'.'+s.length;}
 function _ekey(e){return (e&&e.gid)?('g:'+e.gid):_hash(JSON.stringify(e));}
 
@@ -6056,6 +6101,7 @@ function updatePlayerStat(name,gameType,data){
   if(data.legResult)entry.legResult=data.legResult;     // e.g. "2–1"
   if(data.setResult)entry.setResult=data.setResult;     // e.g. "2–1"
   if(data.matchFormat)entry.matchFormat=data.matchFormat;
+  if(data.matchRules)entry.matchRules=data.matchRules; // v254: gestructureerde wedstrijdregels (alleen aanvullend)
   if(data.highScore!=null)entry.highScore=data.highScore;
   if(data.hiStats)entry.hiStats=data.hiStats;
   if(data.rcoStats)entry.rcoStats=data.rcoStats;
@@ -6179,7 +6225,8 @@ function _homeLastCfg(){
 function _homeLastTitle(c){
   var t=GAME_TYPE_LABELS[c.gameType]||c.gameType,bits=[];
   if(_isX01Type(c.gameType)){t=String(c.x01Start||501);bits.push(c.doubleOut?'Double out':'Single out');
-    if(c.matchN>1||c.matchSets>1)bits.push((c.matchFormat==='firstto'?'First to ':'Best of ')+c.matchN+(c.matchSets>1?' · '+c.matchSets+' sets':''));
+    var _r=mmNormalize(c.rules)||mmFromLegacy(c.matchFormat,c.matchN,c.matchSets);
+    if(mmHasLegs(_r))bits.push(mmSubLabel(_r));
     if(c.teamOf)bits.push('2 tegen 2');}
   else if(c.gameType==='eliminatie'&&c.eliTarget)bits.push('tot '+c.eliTarget+(c.eliDoubleOut?' · double out':''));
   return {t:t,sub:bits.join(' · ')};
@@ -6483,7 +6530,7 @@ function renderSetup(){
   if(selectedGame==='501'||selectedGame==='301')selectedGame='x01';
   doubleOut=true;setupPlayers=[];
   x01StartScore=501;x01CustomScore=1001;
-  matchFormat='firstto';matchN=2;matchSets=1;
+  setupRules={v:1,legs:{fmt:'firstto',n:2},sets:null};_mmMem={legs:{firstto:2,bestof:3},sets:{firstto:2,bestof:3}};
   setupStartPlayer=0;startMode='first';
   botEnabled=false;botLevelMode='auto';botManualLevel='medium';
   hiSequence=hiMode==='own'&&hiOwnSeq?_hiCopy(hiOwnSeq):DEFAULT_SEQ.map(function(s){return Object.assign({},s)});
@@ -6581,36 +6628,16 @@ function renderSetupRules(){
       (x01Teams?'<div class="info-block-green" style="margin-top:10px">Team 1 = speler 1 en 2, Team 2 = speler 3 en 4. Eén score per team, om de beurt: 1 → 3 → 2 → 4. Je eigen beurten tellen voor je eigen gemiddelde, de uitslag telt voor jullie allebei.</div>':'')+
       '<input type="number" id="x01-score-custom-val" min="101" max="9999" value="1001" style="display:none;width:100%;height:46px;font-size:15px;font-weight:700;padding:0 12px;background:var(--su-w05);border:1px solid var(--su-w1);border-radius:12px;color:var(--su-text);margin-bottom:8px;box-sizing:border-box" oninput="x01CustomScore=parseInt(this.value)||1001">'+
     '</div>'+
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="setup-two-col">'+
+    '<div style="display:flex;flex-direction:column;gap:12px">'+
       '<div class="setup-card">'+
         '<span class="setup-section-label">UITGOOI</span>'+
         '<div class="seg-ctrl" style="grid-template-columns:repeat(2,1fr)">'+
           '<button class="seg-btn" id="dout-yes" onclick="setDoubleOut(true)">Double out</button>'+
           '<button class="seg-btn" id="dout-no" onclick="setDoubleOut(false)">Straight out</button>'+
         '</div>'+
-        '<span class="setup-section-label" style="margin-top:12px">FORMAT</span>'+
-        '<div class="seg-ctrl" style="grid-template-columns:repeat(2,1fr)">'+
-          '<button class="seg-btn" id="fmt-firstto" onclick="setMatchFormat(\'firstto\')">First to</button>'+
-          '<button class="seg-btn" id="fmt-bestof" onclick="setMatchFormat(\'bestof\')">Best of</button>'+
-        '</div>'+
       '</div>'+
-      '<div class="setup-card">'+
-        '<span class="setup-section-label" id="fmt-label-n">LEGS (FIRST TO)</span>'+
-        '<div class="seg-ctrl" style="grid-template-columns:repeat(5,1fr);margin-bottom:14px">'+
-          '<button class="seg-btn seg-btn-num" id="fmt-n1" onclick="setMatchN(1)">1</button>'+
-          '<button class="seg-btn seg-btn-num" id="fmt-n2" onclick="setMatchN(2)">2</button>'+
-          '<button class="seg-btn seg-btn-num" id="fmt-n3" onclick="setMatchN(3)">3</button>'+
-          '<button class="seg-btn seg-btn-num" id="fmt-n4" onclick="setMatchN(4)">4</button>'+
-          '<button class="seg-btn seg-btn-num" id="fmt-n5" onclick="setMatchN(5)">5</button>'+
-        '</div>'+
-        '<span class="setup-section-label">SETS</span>'+
-        '<div class="seg-ctrl" style="grid-template-columns:repeat(3,1fr)">'+
-          '<button class="seg-btn seg-btn-num" id="fmt-s1" onclick="setMatchSets(1)">1</button>'+
-          '<button class="seg-btn seg-btn-num" id="fmt-s2" onclick="setMatchSets(2)">2</button>'+
-          '<button class="seg-btn seg-btn-num" id="fmt-s3" onclick="setMatchSets(3)">3</button>'+
-        '</div>'+
-        '<div style="font-size:11px;color:var(--su-muted);text-align:center;margin-top:4px">(1 set = geen sets)</div>'+
-      '</div>'+
+      '<div class="setup-card" id="mm-card-sets"></div>'+
+      '<div class="setup-card" id="mm-card-legs"></div>'+
     '</div>';
     setTimeout(function(){
       var sv=x01StartScore||501;
@@ -6619,10 +6646,7 @@ function renderSetupRules(){
       var ael=document.getElementById(activeId);if(ael)ael.classList.add('active');
       var dy=document.getElementById('dout-yes');if(dy)dy.className='seg-btn'+(doubleOut?' active':'');
       var dn=document.getElementById('dout-no');if(dn)dn.className='seg-btn'+(!doubleOut?' active':'');
-      var ff=document.getElementById('fmt-firstto');if(ff)ff.className='seg-btn'+(matchFormat==='firstto'?' active':'');
-      var fb=document.getElementById('fmt-bestof');if(fb)fb.className='seg-btn'+(matchFormat==='bestof'?' active':'');
-      [1,2,3,4,5].forEach(function(v){var el=document.getElementById('fmt-n'+v);if(el)el.className='seg-btn seg-btn-num'+(matchN===v?' active':'');});
-      [1,2,3].forEach(function(v){var el=document.getElementById('fmt-s'+v);if(el)el.className='seg-btn seg-btn-num'+(matchSets===v?' active':'');});
+      mmSetupRender();
     },0);
   } else if(g==='halveit'){
     html='<div class="setup-card">'+
@@ -6911,7 +6935,7 @@ function buildRulesSummary(){
   if(g==='x01'||g==='501'||g==='301'){
     var sc=(typeof x01StartScore!=='undefined'&&x01StartScore!==null)?x01StartScore:(parseInt((document.getElementById('x01-score-custom-val')||{}).value)||(typeof x01CustomScore!=='undefined'?x01CustomScore:501));
     var out=(typeof doubleOut!=='undefined'&&doubleOut)?'Double out':'Straight out';
-    var fmt=(typeof matchFormat!=='undefined'&&matchFormat==='firstto')?'First to '+(matchN||2):'Best of '+(matchN||2);
+    var fmt=mmSubLabel(setupRules);
     return sc+' · '+out+' · '+fmt;
   } else if(g==='halveit'){return 'Halve It · '+({std:'standaard',rand:'willekeurig',own:'eigen volgorde'}[hiMode]||'')+' · '+(hiSequence?hiSequence.length:0)+' rondes';}
   else if(g==='shanghai7'||g==='shanghai20'){return 'Shanghai · '+(g==='shanghai7'?'7':'20')+' rondes';}
@@ -7047,21 +7071,61 @@ function setEliOut(mode){
   var hint=document.getElementById('eli-out-hint');
   if(hint)hint.textContent=eliDoubleOut?'Je moet de doelscore op een double gooien om te winnen':'Elke worp telt om het spel te winnen';
 }
-function setMatchFormat(f){
-  matchFormat=f;
-  var ff=document.getElementById('fmt-firstto');if(ff)ff.className='seg-btn'+(f==='firstto'?' active':'');
-  var fb=document.getElementById('fmt-bestof');if(fb)fb.className='seg-btn'+(f==='bestof'?' active':'');
-  var lbl=document.getElementById('fmt-label-n');if(lbl)lbl.textContent=f==='firstto'?'LEGS (FIRST TO)':'LEGS (BEST OF)';
+// ── Setup sets/legs (v254) ──
+// Blok 'sets': Uit | First to | Best of. Blok 'legs': First to | Best of. Aantallen: First to 1–5, Best of 1/3/5.
+// Elk blok onthoudt per formaat zijn eigen laatst gekozen aantal (_mmMem); een formaatwissel kiest precies dat aantal, geen omrekening.
+function mmSetupDerived(block){
+  var r=setupRules,f=block==='sets'?r.sets:r.legs;if(!f)return '';
+  var need=mmNeed(f),unit=block==='sets'?(need===1?'set':'sets'):(need===1?'leg':'legs');
+  return 'Eerst '+need+' '+unit+' wint '+(block==='sets'?'de wedstrijd':(r.sets?'de set':'de wedstrijd'));
+}
+function _mmEl(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined&&txt!==null)e.textContent=txt;return e;}
+function mmSetupRender(){
+  ['sets','legs'].forEach(function(block){
+    var el=document.getElementById('mm-card-'+block);if(!el)return;
+    var f=block==='sets'?setupRules.sets:setupRules.legs,on=!!f;
+    el.textContent='';
+    var lab=_mmEl('span','setup-section-label',block==='sets'?'SETS':'LEGS');
+    if(block==='legs'&&setupRules.sets){var sub=_mmEl('span',null,' (per set)');sub.style.cssText='text-transform:none;letter-spacing:0;font-weight:500';lab.appendChild(sub);}
+    el.appendChild(lab);
+    var mk=function(id,label,active,fn,cls){var b=_mmEl('button',(cls||'seg-btn')+(active?' active':''),label);b.id=id;b.addEventListener('click',fn);return b;};
+    var seg=_mmEl('div','seg-ctrl');seg.style.gridTemplateColumns='repeat('+(block==='sets'?3:2)+',1fr)';
+    if(block==='sets'){
+      var off=mk('mm-sets-off','',!on,function(){mmSetFmt('sets','off');});
+      off.appendChild(_mmEl('span','notranslate',(typeof _lang!=='undefined'&&_lang==='en')?'Off':'Uit')); // De globale vertaling is "Uit"→"Out" (andere plekken, ongemoeid); hier moet het "Off" zijn. Taalwissel (applyLang) herlaadt de pagina, dus dit wordt altijd opnieuw opgebouwd.
+      seg.appendChild(off);
+    }
+    ['firstto','bestof'].forEach(function(k){
+      seg.appendChild(mk('mm-'+block+'-'+k,k==='firstto'?'First to':'Best of',on&&f.fmt===k,function(){mmSetFmt(block,k);}));
+    });
+    el.appendChild(seg);
+    if(on){
+      var ns=f.fmt==='firstto'?MM_FT_N:MM_BO_N;
+      var nseg=_mmEl('div','seg-ctrl');nseg.style.gridTemplateColumns='repeat('+ns.length+',1fr)';nseg.style.marginTop='10px';
+      ns.forEach(function(v){nseg.appendChild(mk('mm-'+block+'-n'+v,String(v),f.n===v,function(){mmSetN(block,v);},'seg-btn seg-btn-num'));});
+      el.appendChild(nseg);
+      var d=_mmEl('div',null,mmSetupDerived(block));d.id='mm-'+block+'-derived';
+      d.style.cssText='font-size:12px;color:var(--su-muted);text-align:center;margin-top:8px';
+      el.appendChild(d);
+    }
+  });
   updateSetupActionBar();
 }
-function setMatchN(n){
-  matchN=n;
-  [1,2,3,4,5].forEach(function(v){var el=document.getElementById('fmt-n'+v);if(el)el.className='seg-btn seg-btn-num'+(v===n?' active':'');});
-  updateSetupActionBar();
+function mmSetFmt(block,k){
+  if(block==='sets'&&k==='off'){setupRules.sets=null;}
+  else if(block==='sets'||block==='legs'){
+    var cur=block==='sets'?setupRules.sets:setupRules.legs;
+    if(cur&&cur.fmt===k)return; // dezelfde keuze: niets veranderen
+    if(cur)_mmMem[block][cur.fmt]=cur.n; // eigen aantal van het oude formaat onthouden
+    var nf={fmt:k,n:_mmMem[block][k]};
+    if(block==='sets')setupRules.sets=nf;else setupRules.legs=nf;
+  }
+  mmSetupRender();
 }
-function setMatchSets(n){
-  matchSets=n;
-  [1,2,3].forEach(function(v){var el=document.getElementById('fmt-s'+v);if(el)el.className='seg-btn seg-btn-num'+(v===n?' active':'');});
+function mmSetN(block,n){
+  var f=block==='sets'?setupRules.sets:setupRules.legs;if(!f)return;
+  if((f.fmt==='firstto'?MM_FT_N:MM_BO_N).indexOf(n)<0)return;
+  f.n=n;_mmMem[block][f.fmt]=n;mmSetupRender();
 }
 function setX01Score(v){
   x01StartScore=v;
@@ -7569,7 +7633,7 @@ function startGame(){
     var si=(typeof setupStartPlayer==='number'&&setupStartPlayer>=0&&setupStartPlayer<4)?map[setupStartPlayer]:0;
     var sc=undefined;if(selectedGame==='x01')sc=x01StartScore!==null?x01StartScore:(parseInt((document.getElementById('x01-score-custom-val')||{}).value)||x01CustomScore);
     _pendingTeams=[0,1,0,1];
-    launchGame(selectedGame,ord,doubleOut,matchFormat,matchN,matchSets,sc,si);
+    launchGame(selectedGame,ord,doubleOut,setupRules.legs.fmt,setupRules.legs.n,setupRules.sets?setupRules.sets.n:1,sc,si,setupRules);
     return;
   }
   if(setupPlayers.length<1){err.textContent='Voeg minimaal één speler toe.';return;}
@@ -7597,7 +7661,7 @@ function startGame(){
   if(selectedGame==='x01'){
     _x01Score=x01StartScore!==null?x01StartScore:(parseInt((document.getElementById('x01-score-custom-val')||{}).value)||x01CustomScore);
   }
-  launchGame(selectedGame,players,doubleOut,matchFormat,matchN,matchSets,_x01Score,setupStartPlayer);
+  launchGame(selectedGame,players,doubleOut,setupRules.legs.fmt,setupRules.legs.n,setupRules.sets?setupRules.sets.n:1,_x01Score,setupStartPlayer,setupRules);
 }
 
 // ═══════════════════════════════════════════
@@ -8270,7 +8334,7 @@ function launchTrnMatchWithStart(match,onWin,startIdx){
   launchGame(gameType,players,trn.doubleOut,'bestof',trn.bestOf,1,score);
 }
 
-function launchGame(gameType,players,dblOut,fmt,n,sets,startScore,startIdx){
+function launchGame(gameType,players,dblOut,fmt,n,sets,startScore,startIdx,rules){
   // Remember last players and game for next time
   try{localStorage.setItem('darts_last_players',JSON.stringify(players.filter(function(p){return p!=='Bot'})));}catch(e){_errLog(e,'launchGame')}
   try{localStorage.setItem('darts_last_game',gameType);}catch(e){_errLog(e,'launchGame')}
@@ -8284,11 +8348,15 @@ function launchGame(gameType,players,dblOut,fmt,n,sets,startScore,startIdx){
   state.allDartCount=players.map(function(){return 0});
   state.history=[];state.allHistory=[];state.legsData=[];
   // legs/sets (only for x01)
-  state.matchFormat=fmt||'firstto';state.matchN=n||1;state.matchSets=sets||1;
+  // v254: de wedstrijdregels (sets en legs onafhankelijk). Zonder 9e argument afgeleid uit fmt/n/sets (oud gedrag).
+  state.rules=mmNormalize(rules)||mmFromLegacy(fmt,n,sets);
+  // spiegel voor oude lezers (rematch, laatste potje, snapshots); nergens meer zelfstandig gelezen
+  state.matchFormat=state.rules.legs.fmt;state.matchN=state.rules.legs.n;state.matchSets=state.rules.sets?state.rules.sets.n:1;
   state.legWins=players.map(function(){return 0});
   state.setWins=players.map(function(){return 0});
   state.currentSet=1;state.currentLeg=1;
   state.legsInSet=players.map(function(){return 0});
+  state.legTotal=players.map(function(){return 0});state.legInSet=0;
 
   if(gameType==='x01'||gameType==='501'||gameType==='301'){
     var start=startScore||(gameType==='301'?301:501);
@@ -8629,15 +8697,17 @@ function renderGame(){
   // Match score bar — prominent legs/sets display
   var msBar=document.getElementById('match-score-bar');
   var msInner=document.getElementById('match-score-inner');
-  var hasLegs=state.matchN>1||state.matchSets>1;
+  _mmEnsure();
+  var hasLegs=mmHasLegs(state.rules);
 
   // Kop (v196)
   var _hd=document.getElementById('x01-head');
   if(_hd){
     var _sub=(state.x01Start||501)+' · '+(state.doubleOut===false?'Straight out':'Double out');
-    if(hasLegs&&!state.trnMode)_sub+=' · '+(state.matchFormat==='firstto'?'First to ':'Best of ')+state.matchN+(state.matchSets>1?' · '+state.matchSets+' sets':'');
+    if(hasLegs&&!state.trnMode)_sub+=' · '+mmSubLabel(state.rules);
     var _beurt=Math.floor((state.history?state.history.length:0)/Math.max(1,n))+1;
-    var _main=(hasLegs&&!state.trnMode)?('Leg '+(state.currentLeg||1)+(state.matchSets>1?' · set '+(state.currentSet||1):'')):('Beurt '+_esc(state.players[cur]));
+    // zonder sets: doorlopende legteller; met sets: setnummer en legnummer binnen de set
+    var _main=(hasLegs&&!state.trnMode)?(state.rules.sets?('Set '+(state.currentSet||1)+' · Leg '+((state.legInSet||0)+1)):('Leg '+(state.currentLeg||1))):('Beurt '+_esc(state.players[cur]));
     _hd.innerHTML='<div class="g-head-l"><span class="g-head-sub">'+_sub+'</span><span class="g-head-main">'+_main+'</span></div>'+
       '<div class="x01-hr"><div class="g-head-r">Beurt<b>'+_beurt+'</b></div><span class="x01-acts"><button type="button" class="x01-act" onclick="toggleX01Stats()" aria-label="Statistieken"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8"/></svg></button><button type="button" class="x01-act x01-stop" onclick="confirmEndGame()" aria-label="Stop"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></button></span></div>';
     // 4D-1c: kop zonder legs (toernooi, 1 leg) = "Beurt <naam>"; op grote liggende schermen staat rechts al BEURT n,
@@ -8648,11 +8718,10 @@ function renderGame(){
     msBar.style.display='block';
     var legsNeeded=legsNeededToWin();
     var setsNeeded=setsNeededToWin();
-    var hasSets=state.matchSets>1;
+    var hasSets=!!state.rules.sets;
 
     // Format label on the left
-    var fmtLabel=(state.matchFormat==='firstto'?'FT':'BO')+state.matchN;
-    if(hasSets)fmtLabel+=' · '+setsNeeded+' sets';
+    var fmtLabel=mmLabel(state.rules);
 
     var html='<div style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.5px;margin-right:12px;white-space:nowrap">'+fmtLabel+'</div>';
 
@@ -8756,7 +8825,7 @@ function renderGame(){
     if(!_showLegs)return '';
     var need,won,sets=null;
     if(_trnM){need=Math.ceil(trn.bestOf/2);won=state.players[pi]===_trnM.p1?_trnM.w1:state.players[pi]===_trnM.p2?_trnM.w2:0;}
-    else{need=legsNeededToWin();won=(state.matchSets>1?(state.legsInSet[pi]||0):(state.legWins[pi]||0));if(state.matchSets>1)sets=state.setWins[pi]||0;}
+    else{need=legsNeededToWin();won=(state.rules.sets?(state.legsInSet[pi]||0):(state.legWins[pi]||0));if(state.rules.sets)sets=state.setWins[pi]||0;}
     won=Number(won)||0;
     var h='';
     if(need<=5&&n<=2){for(var l=0;l<need;l++)h+='<i class="'+(l<won?'w':'')+'"></i>';h='<span class="x-dots">'+h+'</span>';}
@@ -9298,6 +9367,7 @@ function saveRematchConfig(){
     matchN:state.matchN,
     matchSets:state.matchSets,
     matchFormat:state.matchFormat,
+    rules:state.rules?JSON.parse(JSON.stringify(state.rules)):null, // v254; oude configs hebben alleen het trio hierboven
     x01Start:state.x01Start||501,
     atcMode:state.atcMode||'basic',
     shHalve:state.shHalve||false,
@@ -9357,7 +9427,7 @@ function _doRematch(startIdx){
   if(c.eliTarget)eliTarget=c.eliTarget;
   if(c.eliDoubleOut!==undefined)eliDoubleOut=!!c.eliDoubleOut;
   state.trnMode=false;state.trnMatchCallback=null; // een rematch is altijd een zelfstandig potje: geen oude toernooistatus meenemen
-  launchGame(c.gameType,c.players,c.doubleOut,c.matchFormat,c.matchN,c.matchSets,c.x01Start,startIdx||0);
+  launchGame(c.gameType,c.players,c.doubleOut,c.matchFormat,c.matchN,c.matchSets,c.x01Start,startIdx||0,c.rules);
 }
 
 function quickScore(val){
@@ -9461,20 +9531,20 @@ function _x01MatchEnds(wi){
     var m=trn.currentMatch,need=Math.ceil(trn.bestOf/2),w=state.players[wi];
     return ((w===m.p1?(m.w1||0):(m.w2||0))+1)>=need;
   }
-  var legsNeeded=legsNeededToWin();
-  if(state.matchSets>1)return (state.legsInSet[wi]+1)>=legsNeeded&&(state.setWins[wi]+1)>=setsNeededToWin();
-  return (state.legWins[wi]+1)>=legsNeeded;
+  _mmEnsure();
+  return mmApplyLeg(state.rules,_mmProg(),wi,_mates(wi)).matchOver; // dezelfde functie als finishEndGame501, op een kopie
 }
 function _x01Finish(a){
-  var wi=a&&a.cur!=null?a.cur:state.currentPlayer,multi=state.trnMode||state.matchN>1||state.matchSets>1;
+  _mmEnsure();
+  var wi=a&&a.cur!=null?a.cur:state.currentPlayer,multi=state.trnMode||mmHasLegs(state.rules);
   var reps=state.teamOf?[0,1]:state.players.map(function(n,i){return i;});
   var rows=reps.map(function(i){
     var me=state.teamOf?state.teamOf[i]===state.teamOf[wi]:i===wi,val;
     if(!multi)val=state.scores[i];
     else if(state.trnMode&&trn.currentMatch){var m=trn.currentMatch,n=state.players[i];val=(n===m.p1?(m.w1||0):(m.w2||0))+(me?1:0);}
-    else if(state.matchSets>1)val=(state.setWins[i]||0)+(me?1:0);
+    else if(state.rules.sets)val=(state.setWins[i]||0)+(me?1:0);
     else val=(state.legWins[i]||0)+(me?1:0);
-    if(multi)val=val+(state.matchSets>1&&!state.trnMode?(val===1?' set':' sets'):(val===1?' leg':' legs'));
+    if(multi)val=val+(state.rules.sets&&!state.trnMode?(val===1?' set':' sets'):(val===1?' leg':' legs'));
     return '<div class="stat-row"><span class="notranslate">'+_esc(state.teamOf?_teamName(i):state.players[i])+'</span><strong>'+_esc(val)+'</strong></div>';
   }).join('');
   _finishGate('x01',{cur:wi},rows,function(){endGame501(state.players[wi]);});
@@ -9560,16 +9630,105 @@ function calcDetailedStats(playerIdx){
   };
 }
 
-function legsNeededToWin(){
-  return state.matchFormat==='firstto'?state.matchN:Math.ceil(state.matchN/2);
+// ═══ Wedstrijdmodel: sets en legs onafhankelijk (v254) ═══
+// Eén pure plek voor de winnaarbepaling van een X01-wedstrijd. Geen DOM, geen `state`-toegang in mmApplyLeg:
+// alleen (regels, voortgang, winnaar, teamgenoten) → nieuwe voortgang. Zo bruikbaar voor toernooien en online.
+// rules = {v:1, legs:{fmt:'firstto'|'bestof', n}, sets:null|{fmt,n}}; sets:null = Uit (expliciet, geen "1 set").
+var MM_FT_N=[1,2,3,4,5],MM_BO_N=[1,3,5];
+function mmNeed(f){ // benodigde winst; ook voor oude even Best of-waarden (ceil), zoals voorheen
+  var n=(f&&f.n)||1;
+  return (f&&f.fmt==='firstto')?n:Math.ceil(n/2);
 }
-function setsNeededToWin(){
-  return state.matchFormat==='firstto'?state.matchSets:Math.ceil(state.matchSets/2);
+function mmFromLegacy(fmt,n,sets){ // oude drie getallen → regels; precies het oude gedrag (onbekende tekst telt als Best of)
+  var f=(!fmt||fmt==='firstto')?'firstto':'bestof',ln=n||1,sn=sets||1;
+  return {v:1,legs:{fmt:f,n:ln},sets:sn>1?{fmt:f,n:sn}:null};
 }
+function _mmFmt(f){
+  if(!f||typeof f!=='object'||Array.isArray(f))return null;
+  if(f.fmt!=='firstto'&&f.fmt!=='bestof')return null;
+  if(typeof f.n!=='number'||f.n%1!==0||f.n<1||f.n>99)return null;
+  return {fmt:f.fmt,n:f.n};
+}
+function mmNormalize(r){ // ongeldig → null (aanroeper valt dan terug op het oude trio)
+  if(!r||typeof r!=='object'||Array.isArray(r))return null;
+  var lg=_mmFmt(r.legs);if(!lg)return null;
+  var st=null;if(r.sets!=null){st=_mmFmt(r.sets);if(!st)return null;}
+  return {v:1,legs:lg,sets:st};
+}
+function mmLabel(r){ // opgeslagen tekst: zonder sets exact als voorheen (FT3/BO3), met sets "Sets FT3 · Legs BO5"
+  var a=function(f){return (f.fmt==='firstto'?'FT':'BO')+f.n;};
+  return r.sets?'Sets '+a(r.sets)+' · Legs '+a(r.legs):a(r.legs);
+}
+function mmSubLabel(r){ // kop van het wedstrijdscherm
+  var l=function(f){return (f.fmt==='firstto'?'First to ':'Best of ')+f.n;};
+  return r.sets?'Sets '+(r.sets.fmt==='firstto'?'FT':'BO')+r.sets.n+' · Legs '+(r.legs.fmt==='firstto'?'FT':'BO')+r.legs.n:l(r.legs);
+}
+function mmHasLegs(r){return !!r.sets||r.legs.n>1;} // toon legstand/legteller? (oud: matchN>1||matchSets>1)
+function mmClone(p){
+  return {legWins:p.legWins.slice(),setWins:p.setWins.slice(),legsInSet:p.legsInSet.slice(),legTotal:p.legTotal.slice(),
+    legInSet:p.legInSet||0,currentSet:p.currentSet||1};
+}
+// Verwerkt één gewonnen leg. Muteert de invoer niet. mates = indexen van teamgenoten van w (leeg bij individueel).
+function mmApplyLeg(rules,prog,w,mates){
+  var p=mmClone(prog),g=mates||[],need=mmNeed(rules.legs),setOver=false,matchOver=false;
+  var bump=function(arr){arr[w]=(arr[w]||0)+1;g.forEach(function(j){arr[j]=arr[w];});};
+  bump(p.legTotal);bump(p.legsInSet);
+  if(rules.sets){
+    p.legInSet++;
+    if(p.legsInSet[w]>=need){
+      setOver=true;bump(p.setWins);
+      p.legsInSet=p.legsInSet.map(function(){return 0;});p.legInSet=0;p.currentSet++;
+      if(p.setWins[w]>=mmNeed(rules.sets))matchOver=true;
+    }
+  }else{
+    bump(p.legWins);
+    if(p.legWins[w]>=need)matchOver=true;
+  }
+  return {prog:p,setOver:setOver,matchOver:matchOver};
+}
+// ── koppeling met `state` ──
+function _mmReps(){ // één vertegenwoordiger-groep per speler, bij teams per team
+  var n=(state.players||[]).length,g={},out=[];
+  for(var i=0;i<n;i++){
+    if(state.teamOf&&state.teamOf[i]!=null){var k='t'+state.teamOf[i];if(!g[k]){g[k]=[];out.push(g[k]);}g[k].push(i);}
+    else out.push([i]);
+  }
+  return out;
+}
+function _mmDerive(){ // oude snapshot/state zonder `rules`: voortgang afleiden (nooit dubbel tellen bij teams)
+  var s=state,n=(s.players||[]).length,reps=_mmReps();
+  s.rules=mmFromLegacy(s.matchFormat,s.matchN,s.matchSets);
+  var mx=function(arr,grp){var m=0;grp.forEach(function(j){m=Math.max(m,(arr&&arr[j])||0);});return m;};
+  var ld=Array.isArray(s.legsData)?s.legsData:[];
+  s.legTotal=[];for(var i=0;i<n;i++)s.legTotal[i]=0;
+  reps.forEach(function(grp){
+    var c=ld.filter(function(l){return l&&grp.some(function(j){return s.players[j]===l.winner;});}).length;
+    grp.forEach(function(j){s.legTotal[j]=c;});
+  });
+  if(s.rules.sets){
+    var ss=0,ll=0;reps.forEach(function(grp){ss+=mx(s.setWins,grp);ll+=mx(s.legsInSet,grp);});
+    s.currentSet=1+ss;s.legInSet=ll;
+  }else{s.currentSet=1;s.legInSet=0;}
+}
+function _mmEnsure(){
+  if(!state.rules||!mmNormalize(state.rules)||!Array.isArray(state.legTotal))_mmDerive();
+  return state.rules;
+}
+function _mmProg(){
+  return {legWins:state.legWins||[],setWins:state.setWins||[],legsInSet:state.legsInSet||[],legTotal:state.legTotal||[],
+    legInSet:state.legInSet||0,currentSet:state.currentSet||1};
+}
+function _mmStore(p){
+  state.legWins=p.legWins;state.setWins=p.setWins;state.legsInSet=p.legsInSet;state.legTotal=p.legTotal;
+  state.legInSet=p.legInSet;state.currentSet=p.currentSet;
+}
+function legsNeededToWin(){return mmNeed(_mmEnsure().legs);}
+function setsNeededToWin(){var r=_mmEnsure();return r.sets?mmNeed(r.sets):1;}
 
 function saveLegData(winnerName){
   if(!state.legsData)state.legsData=[];
   var legData={legNum:state.currentLeg,winner:winnerName,playerStats:{},start:state.x01Start||501};
+  if(state.rules&&state.rules.sets)legData.set=state.currentSet||1; // v254: setnummer van deze leg (alleen bij sets)
   if(state.teamOf)legData.team=state.teamOf.slice(); // teamleg: telt niet mee voor 'beste leg' // start: voor 'beste leg' per startscore (v233)
   state.players.forEach(function(name,i){
     var turns=state.history.filter(function(h){return h.player===i&&!h.bust;});
@@ -9627,29 +9786,17 @@ function endGame501(winnerName){
 
 function finishEndGame501(winnerName){
   var wi=state.players.indexOf(winnerName);
-  var legsNeeded=legsNeededToWin();
-  var setsNeeded=setsNeededToWin();
-  state.legsInSet[wi]++;
-  var matchOver=false;
-  var setOver=false;
-
-  if(state.matchSets>1){
-    _mates(wi).forEach(function(j){state.legsInSet[j]=state.legsInSet[wi];});
-    if(state.legsInSet[wi]>=legsNeeded){
-      state.setWins[wi]++;_mates(wi).forEach(function(j){state.setWins[j]=state.setWins[wi];});
-      state.legsInSet=state.players.map(function(){return 0});
-      setOver=true;
-      if(state.setWins[wi]>=setsNeeded)matchOver=true;
-    }
-  } else {
-    state.legWins[wi]++;_mates(wi).forEach(function(j){state.legWins[j]=state.legWins[wi];});
-    if(state.legWins[wi]>=legsNeeded)matchOver=true;
-  }
+  _mmEnsure();
+  // Eén winnaarbepaling (mmApplyLeg); _x01MatchEnds gebruikt dezelfde functie op een kopie.
+  var _res=mmApplyLeg(state.rules,_mmProg(),wi,_mates(wi));
+  _mmStore(_res.prog);
+  var setOver=_res.setOver,matchOver=_res.matchOver;
 
   if(matchOver){
     var _reps=state.teamOf?[0,1]:state.players.map(function(n,i){return i;});
-    var legResultStr=_reps.map(function(i){return state.legWins[i]||0}).join('–');
-    var setResultStr=state.matchSets>1?_reps.map(function(i){return state.setWins[i]||0}).join('–'):null;
+    // legResult: zonder sets de legs van de wedstrijd (zoals altijd); met sets het totaal aantal gewonnen legs (legTotal)
+    var legResultStr=_reps.map(function(i){return (state.rules.sets?state.legTotal[i]:state.legWins[i])||0}).join('–');
+    var setResultStr=state.rules.sets?_reps.map(function(i){return state.setWins[i]||0}).join('–'):null;
     var legsSnapshot=state.legsData?state.legsData.slice():[];
     state.players.forEach(function(n,i){
       var ds=calcDetailedStats(i);
@@ -9663,12 +9810,13 @@ function finishEndGame501(winnerName){
         legBreakdown:legsSnapshot,
         legResult:legResultStr,
         setResult:setResultStr,
-        matchFormat:(state.matchFormat==='firstto'?'FT':'BO')+state.matchN+(state.matchSets>1?' '+state.matchSets+'sets':'')
+        matchFormat:mmLabel(state.rules),
+        matchRules:JSON.parse(JSON.stringify(state.rules))
       },_tx));
     });
     var sub='';
-    if(state.matchSets>1) sub='Sets: '+_reps.map(function(i){return _teamName(i)+' '+state.setWins[i]}).join(' – ');
-    else if(state.matchN>1) sub='Legs: '+_reps.map(function(i){return _teamName(i)+' '+state.legWins[i]}).join(' – ');
+    if(state.rules.sets) sub='Sets: '+_reps.map(function(i){return _teamName(i)+' '+state.setWins[i]}).join(' – ');
+    else if(state.rules.legs.n>1) sub='Legs: '+_reps.map(function(i){return _teamName(i)+' '+state.legWins[i]}).join(' – ');
     else sub='Klaar in ronde '+state.round;
     showWin(state.teamOf?_teamName(wi):winnerName,sub,'');
   } else {
@@ -11116,12 +11264,11 @@ function _renderStatsImpl(){
     // History rows for filtered games (show 5, expandable)
     var _histAll=filtered;
     var _histShow=_histAll.slice(0,5);
-    var _histExtra=_histAll.slice(5,12);
+    var _histExtra=_histAll.slice(5,12).map(_resView); // weergavekopie: alleen setResult/legResult zijn vervangen door de uitslagtekst (v254)
     var histRows=_histShow.map(function(g){
       var ds=g.detailedStats;
       var infoItems=[];
-      if(g.setResult) infoItems.push('Sets '+g.setResult);
-      else if(g.legResult) infoItems.push('Legs '+g.legResult);
+      var _rt=_resText(g);if(_rt) infoItems.push(_rt);
       if(ds){
         infoItems.push('gem '+ds.avg3+(ds.count180?' · '+ds.count180+'×180':''));
         if(ds.checkoutAttempts>0){
@@ -11779,8 +11926,7 @@ function _renderHistoryImpl(){
     var ds=g.detailedStats;
     var info=[];
     if(g.via)info.push('via '+g.via);
-    if(g.setResult)info.push('Sets '+g.setResult);
-    else if(g.legResult)info.push('Legs '+g.legResult);
+    var _rt=_resText(g);if(_rt)info.push(_rt);
     if(ds){
       info.push('gem '+ds.avg3);
       if(ds.checkoutPct!==null&&ds.checkoutAttempts>0)info.push('dubbel '+ds.checkoutPct+'%');
@@ -11843,7 +11989,7 @@ function _renderHistoryImpl(){
           '</div>')+
           '<div>'+
             '<div style="font-size:15px;font-weight:800">'+_esc(GAME_TYPE_LABELS[g.gameType]||g.gameType)+'</div>'+
-            '<div style="font-size:12px;color:var(--muted)">'+(g.ts?_hhmm(g.ts)+' · ':'')+(g.partners&&g.partners.length?'met '+_esc(g.partners.join(', '))+' · ':'')+(g.opponents&&g.opponents.length?'tegen '+_esc(g.opponents.join(', ')):'solo')+(g.legResult?' · '+_esc(g.legResult):'')+'</div>'+
+            '<div style="font-size:12px;color:var(--muted)">'+(g.ts?_hhmm(g.ts)+' · ':'')+(g.partners&&g.partners.length?'met '+_esc(g.partners.join(', '))+' · ':'')+(g.opponents&&g.opponents.length?'tegen '+_esc(g.opponents.join(', ')):'solo')+(_resText(g)?' · '+_esc(_resText(g).replace(/^Legs (?=\d)/,'')):'') /* gewone wedstrijd: kale uitslag zoals voorheen */+'</div>'+
           '</div>'+
         '</div>'+
         '<div style="display:flex;align-items:center;gap:10px">'+
@@ -13803,6 +13949,7 @@ function _doneRecord(winner,sub,opts){
     if(gt==='afgooien')tm=!!(typeof _afg!=='undefined'&&_afg&&_afg.teams===true&&Array.isArray(_afg.players)&&_afg.players.some(function(q){return q&&Array.isArray(q.members)&&q.members.length>0;}));
     else tm=Array.isArray(state.teamOf)&&state.teamOf.length>0;
     var c={gameType:gt,x01Start:state.x01Start,doubleOut:state.doubleOut,matchFormat:state.matchFormat,matchN:state.matchN,matchSets:state.matchSets,
+      rules:state.rules?JSON.parse(JSON.stringify(state.rules)):undefined,
       teamOf:(tm&&Array.isArray(state.teamOf))?state.teamOf.slice():null,eliTarget:state.eliTarget,eliDoubleOut:state.eliDoubleOut};
     _lsSet(DONE_KEY,{v:1,ts:Date.now(),gameType:gt,players:pl.slice(),bot:bot,winner:w,solo:solo,lost:lost,tm:tm,c:c});
   }catch(e){_errLog(e,'_doneRecord')}
@@ -13877,7 +14024,7 @@ function _doneRead(){
       }
     }
     return {gameType:r.gameType,players:pl.slice(),bot:r.bot==null?null:r.bot,winner:winner,winnerHidden:hidden,solo:r.solo,lost:r.lost,tm:r.tm,ts:r.ts,
-      c:{gameType:c.gameType,x01Start:c.x01Start,doubleOut:c.doubleOut,matchFormat:c.matchFormat,matchN:c.matchN,matchSets:c.matchSets,teamOf:c.teamOf?c.teamOf.slice():null,eliTarget:c.eliTarget,eliDoubleOut:c.eliDoubleOut}};
+      c:{gameType:c.gameType,x01Start:c.x01Start,doubleOut:c.doubleOut,matchFormat:c.matchFormat,matchN:c.matchN,matchSets:c.matchSets,rules:mmNormalize(c.rules)||undefined,teamOf:c.teamOf?c.teamOf.slice():null,eliTarget:c.eliTarget,eliDoubleOut:c.eliDoubleOut}};
   }catch(e){_errLog(e,'_doneRead');return null;}
 }
 // Potje klaar = wissen. Een spelscherm verlaten (Stop, winst, terug naar toernooi) = wissen.
@@ -13911,6 +14058,7 @@ function _liveResume(s,quiet){
   _liveOff=true;
   try{
     Object.keys(state).forEach(function(k){delete state[k];});Object.assign(state,s.state);
+    if(_isX01Type(state.gameType))_mmEnsure(); // v254: oude snapshot zonder regels/legTotal/currentSet afleiden
     _x01Reset(); // 4D-1b: blokkade en Ongedaan-status horen niet bij de snapshot
     rco=s.rco||null;if(rco&&!rco.darts)rco.visitsLeft=Infinity;
     if(s.rematch)rematchConfig=s.rematch;

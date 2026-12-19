@@ -42,7 +42,7 @@ Gecontroleerd: twee onafhankelijke runs van dezelfde versie leveren 153/153 pixe
 
 ## Inventaris en dekking (bijgewerkt in fase 4C-0)
 
-`scenarios.mjs`: **57 scenario's**. De eerste 46 zijn precies die van de goedgekeurde baseline v252 (test `coverage.mjs`
+`scenarios.mjs`: **58 scenario's** (v254: + `setup-2-x01-sets`; de bestaande `setup-2-x01` is bewust anders door de nieuwe sets/legs-blokken). De eerste 46 zijn precies die van de goedgekeurde baseline v252 (test `coverage.mjs`
 bewaakt dat). Fase 4C-0 voegde 9 toestanden toe: Stop-bevestigvenster, "Potje hervatten?", toernooi "wie begint",
 update-melding, iPhone-uitleg, Random Checkout "Uitgegooid?", Halve It-rondes, "Eindstand corrigeren", "Rondes corrigeren". Fase 4D-K2 voegde 2 toestanden toe: Afgooien "Volgorde bepalen" (sleepkaarten, `--seq-item-bg`) en Halve It eigen volgorde (setup-editor).
 
@@ -54,7 +54,7 @@ update-melding, iPhone-uitleg, Random Checkout "Uitgegooid?", Halve It-rondes, "
 | Smal | 360×640 × NL × licht/donker, elk scenario | gangbare Android-maat |
 | Automatisch thema | systeem donker en licht, geen keuze in de app: 390×844 NL elk scenario, plus 1920×1080 donker voor `land:true` | wat gebruikers zien die nooit een thema kozen (donker wijkt af van "Donker" gekozen) |
 
-Totaal 1293 opnames: de oorspronkelijke 672 (zelfde bestandsnamen als de baseline) + 621 aanvullend.
+Totaal 1313 opnames: de oorspronkelijke 672 (zelfde bestandsnamen als de baseline) + 641 aanvullend (v254: + 20 voor `setup-2-x01-sets`).
 `node tests/visual/capture.mjs --extra` legt alleen de aanvullende vast. `--quick` (292) voor tussendoor.
 
 Dekking wordt **aangetoond**, niet geteld: `EXPECT` in `scenarios.mjs` zegt per scenario op welk scherm, welke
