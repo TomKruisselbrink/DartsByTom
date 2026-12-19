@@ -172,8 +172,8 @@ const TOKENS = map => {
   host.remove(); return out;
 };
 const MODES = { 'donker': ['dark', 'dark'], 'licht': ['light', 'light'], 'auto-donker': ['dark', null], 'auto-licht': ['light', null] };
-// 4b (tekstcontrast): bewuste, afgesproken afwijkingen van faf50f0 in het lichte thema; de waarde wordt exact bewaakt
-const LICHT_4B = { '--text-muted': 'rgb(95, 90, 85)', '--accent-text': 'rgb(154, 63, 34)', '--danger-fg': 'rgb(179, 38, 30)', '--accent-fg': 'rgb(154, 63, 34)',
+// 4b (tekstcontrast) en 4D-K2 (--text-soft licht #4A4541): bewuste, afgesproken afwijkingen van faf50f0 in het lichte thema; de waarde wordt exact bewaakt
+const LICHT_4B = { '--text-muted': 'rgb(95, 90, 85)', '--text-soft': 'rgb(74, 69, 65)', '--accent-text': 'rgb(154, 63, 34)', '--danger-fg': 'rgb(179, 38, 30)', '--accent-fg': 'rgb(154, 63, 34)',
   '--amber-text-treble': 'rgb(127, 82, 16)', '--amber-text-halved': 'rgb(127, 82, 16)', '--amber-text-notice': 'rgb(127, 82, 16)',
   '--amber-a07': 'rgba(208, 138, 46, 0.07)', '--amber-a20': 'rgba(208, 138, 46, 0.2)', '--amber-a25': 'rgba(208, 138, 46, 0.25)' };
 const b = await browser();
