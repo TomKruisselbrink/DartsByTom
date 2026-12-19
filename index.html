@@ -2420,7 +2420,7 @@ video {
 <body>
 <script>
 var I18N={
-"Alle potjes": "All games","Toernooi 301": "Tournament 301","Finales": "Finals","Titel": "Title","Titels": "Titles","Beste ronde": "Best round",
+"Alle potjes": "All games","Treffers / pogingen": "Hits / attempts","Alle X01-wedstrijden met detailstatistieken, los van spelchip en tegenstander": "All X01 matches with detailed stats, regardless of game chip and opponent","Toernooi 301": "Tournament 301","Finales": "Finals","Titel": "Title","Titels": "Titles","Beste ronde": "Best round",
 "Vroege rondes": "Early rounds",
 "Kwartfinale": "Quarter-final",
 "REGELS PER RONDE": "RULES PER ROUND",
@@ -3288,7 +3288,7 @@ var I18N={
 // ═══ Vertaling (v211): elke tekst die op het scherm komt wordt in het Engels gezet als die taal gekozen is ═══
 // Werkt via een MutationObserver: ook meldingen, pop-ups en teksten met namen/getallen (via patronen).
 var _lang=(function(){try{return localStorage.getItem('lang')||'nl';}catch(e){return 'nl';}})();
-var I18N_PATTERNS=[
+var I18N_PATTERNS=[[/^Hoogste score en Gemiddeld: (\d+) potje(s)?$/,function(m){return 'Highest score and Average: '+m[1]+(m[1]==='1'?' game':' games');}],[/^Dubbels raak: (\d+)\/(\d+)$/,'Doubles hit: $1/$2'],[/^Dubbels raak en Uitgespeeld: (\d+) potje(s)? met details$/,function(m){return 'Doubles hit and Finished: '+m[1]+(m[1]==='1'?' game':' games')+' with details';}],[/^(\d+) potje(s)? zonder Bob's 27-details \(niet meegeteld bij Dubbels raak en Uitgespeeld\)$/,function(m){return m[1]+(m[1]==='1'?' game':' games')+" without Bob's 27 details (not counted for Doubles hit and Finished)";}],[/^Uitgegooid: (\d+)\/(\d+) uit (\d+) potje(s)? met details$/,function(m){return 'Checked out: '+m[1]+'/'+m[2]+' from '+m[3]+(m[3]==='1'?' game':' games')+' with details';}],[/^(\d+) potje(s)? zonder uitgooi-details \(niet meegeteld bij Uitgegooid en Hoogste checkout\)$/,function(m){return m[1]+(m[1]==='1'?' game':' games')+' without checkout details (not counted for Checked out and Highest checkout)';}],[/^Op basis van (\d+) X01-wedstrijd(en)?$/,function(m){return 'Based on '+m[1]+' X01 match'+(m[1]==='1'?'':'es');}],[/^(\d+) X01-wedstrijd(en)? zonder detailstatistieken \(niet meegeteld\)$/,function(m){return m[1]+' X01 match'+(m[1]==='1'?'':'es')+' without detailed stats (not counted)';}],[/^(\d+) wedstrijd(en)?$/,function(m){return m[1]+(m[1]==='1'?' match':' matches');}],[/^Laatste (\d+) wedstrijd(en)? \(max\. 12\)$/,function(m){return 'Latest '+m[1]+(m[1]==='1'?' match':' matches')+' (max. 12)';}],
 [/^Ronde onbekend bij (\d+) wedstrijd(en)?$/,function(m){return 'Round unknown for '+m[1]+(m[1]==='1'?' match':' matches');}],[/^Geen gemiddelden bij (\d+) wedstrijd(en)?$/,function(m){return 'No averages for '+m[1]+(m[1]==='1'?' match':' matches');}],[/^Toernooi — (\d+) wedstr\.$/,'Tournament — $1 games'],
 [/^Ronde (\d+)–(\d+)$/,'Round $1–$2'],
 [/^(\d+) deelnemers? · (\d+) rondes?$/,function(m){return m[1]+' participant'+(m[1]==='1'?'':'s')+' · '+m[2]+' round'+(m[2]==='1'?'':'s');}],
@@ -5522,6 +5522,35 @@ function _resView(g){
   if(/^Sets /.test(t))c.setResult=t.slice(5);else if(/^Legs /.test(t))c.legResult=t.slice(5);
   return c;
 }
+// ═══ Basis van statistieken (P1 stap 1): alleen weergave, geen berekening ═══
+function _html(){return Array.prototype.join.call(arguments,'');} // voegt al ge-escapete delen samen (geen data ongeëscapet)
+function _pl(n,een,meer){return n+' '+(n===1?een:meer);}
+function _basisNote(t,mb){return '<div class="st-basis" style="font-size:12px;color:var(--muted);line-height:1.35;margin-bottom:'+_esc(mb==null?4:mb)+'px">'+_esc(t)+'</div>';}
+// Aantal X01-potjes (alle X01-typen, ook oude toernooipotjes) zonder detailedStats: die tellen niet mee in de gemiddelden
+function _avgBasis(name,avg,isTrn){
+  var h=_basisNote('Op basis van '+_pl(avg.gamesX01,'X01-wedstrijd','X01-wedstrijden')+' · '+_pl(avg.turns,'beurt','beurten'));
+  if(!isTrn){ // toernooichip: de notities van het toernooiblok melden wat ontbreekt
+    h+=_basisNote('Alle X01-wedstrijden met detailstatistieken, los van spelchip en tegenstander');
+    var k=_x01NoDetail(name);
+    if(k>0)h+=_basisNote(_pl(k,'X01-wedstrijd','X01-wedstrijden')+' zonder detailstatistieken (niet meegeteld)');
+  }
+  return _html('<div class="st-avg-basis" style="margin-bottom:6px">',h,'</div>');
+}
+function _bobNotes(n,m,h,a){ // Bob's 27: Hoogste score/Gemiddeld = alle potjes; Dubbels raak/Uitgespeeld = alleen potjes met bobStats
+  var t=_basisNote('Hoogste score en Gemiddeld: '+_pl(n,'potje','potjes'));
+  if(a>0)t+=_basisNote('Dubbels raak: '+h+'/'+a);
+  if(m>0)t+=_basisNote('Dubbels raak en Uitgespeeld: '+_pl(m,'potje','potjes')+' met details');
+  if(n-m>0)t+=_basisNote(_pl(n-m,'potje','potjes')+" zonder Bob's 27-details (niet meegeteld bij Dubbels raak en Uitgespeeld)");
+  return _html('<div class="bob-basis" style="margin-bottom:6px">',t,'</div>');
+}
+function _rcoNotes(n,m,h,a){ // Random Checkout: Uitgegooid/Hoogste checkout = alleen potjes met rcoStats
+  var t='';
+  if(m>0)t+=_basisNote('Uitgegooid: '+h+'/'+a+' uit '+_pl(m,'potje','potjes')+' met details');
+  if(n-m>0)t+=_basisNote(_pl(n-m,'potje','potjes')+' zonder uitgooi-details (niet meegeteld bij Uitgegooid en Hoogste checkout)');
+  return t?_html('<div class="rco-basis" style="margin-bottom:6px">',t,'</div>'):'';
+}
+function _x01NoDetail(name){var p=getDB()[name];if(!p)return 0;var T={x01:1,'501':1,'301':1,'trn-501':1};
+  return (p.gameHistory||[]).filter(function(g){return T[g.gameType]&&!g.detailedStats;}).length;}
 // ═══ Toernooiwedstrijden in Geschiedenis en Statistieken (stap 2, fase C) ═══
 // Alleen weergave: niets hiervan schrijft naar een record. Herkenning: nieuwe knock-outpotjes (entry.trn) en oude potjes (gameType 'trn-501').
 function _trnEntry(g){return !!g&&(g.gameType==='trn-501'||(!!g.trn&&typeof g.trn==='object'&&!Array.isArray(g.trn)));}
@@ -10145,11 +10174,11 @@ function _bobSave(){
 function buildBobStats(name){
   var p=getDB()[name];if(!p)return '';
   var gs=(p.gameHistory||[]).filter(function(g){return g.gameType==='bobs27';});if(!gs.length)return '';
-  var best=-1e9,sum=0,h=0,a=0,fin=0;
-  gs.forEach(function(g){var sc=g.score||0;if(sc>best)best=sc;sum+=sc;var b=g.bobStats;if(b){h+=b.hits||0;a+=b.att||0;if(!b.out&&b.reached>=21)fin++;}});
+  var best=-1e9,sum=0,h=0,a=0,fin=0,m=0;
+  gs.forEach(function(g){var sc=g.score||0;if(sc>best)best=sc;sum+=sc;var b=g.bobStats;if(b){m++;h+=b.hits||0;a+=b.att||0;if(!b.out&&b.reached>=21)fin++;}});
   function tile(v,l,c){return '<div class="metric"><div class="val" style="color:'+(c||'var(--text)')+'">'+_esc(v)+'</div><div class="lbl">'+_esc(l)+'</div></div>';}
-  return '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px">'+
-    tile(best,'Hoogste score','var(--accent)')+tile(Math.round(sum/gs.length),'Gemiddeld')+tile(a?Math.round(h/a*100)+'%':'—','Dubbels raak','var(--accent2)')+tile(fin+'×','Uitgespeeld')+'</div>';
+  return _html('<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px">'+
+    tile(best,'Hoogste score','var(--accent)')+tile(Math.round(sum/gs.length),'Gemiddeld')+tile(a?Math.round(h/a*100)+'%':'—','Dubbels raak','var(--accent2)')+tile(fin+'×','Uitgespeeld')+'</div>',_bobNotes(gs.length,m,h,a));
 }
 function renderATC(){
   var cur=state.currentPlayer, max=atcMaxTarget();
@@ -11300,7 +11329,11 @@ function _winStatsTable(){
     var best=Math.max.apply(null,nums);
     return '<div class="ws-row"><span>'+r[0]+'</span>'+vals.map(function(v,i){return '<b class="'+(nums[i]===best&&best>0&&state.players.length>1?'best':'')+'">'+v+'</b>';}).join('')+'</div>';
   }).join('');
-  return '<div class="win-card" style="--cols:'+state.players.length+'">'+head+body+'</div>';
+  // Treffers/pogingen alleen waar bekend (calcDetailedStats); anders '—', nooit reconstrueren
+  var _coTxt=function(x){return x&&x.checkoutAttempts>0?(x.checkoutHits+'/'+x.checkoutAttempts):'—';};
+  var _coCells=st.map(function(x){return _html('<b>',_esc(_coTxt(x)),'</b>');}).join('');
+  var coRow=st.some(function(x){return x&&x.checkoutAttempts>0;})?_html('<div class="ws-row ws-co-n"><span>Treffers / pogingen</span>',_coCells,'</div>'):'';
+  return _html('<div class="win-card" style="--cols:'+state.players.length+'">',head,body,coRow,'</div>');
 }
 function showWin(winner,sub,extra,opts){
   opts=opts||{};
@@ -11443,6 +11476,7 @@ function _renderStatsImpl(){
         var hi100=hi140+(avg.count120||0)+(avg.count100||0);
         avgBlock=
           '<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">'+_esc(activeFilter==='toernooi'?'Toernooi':'501/301')+' — '+_esc(avg.gamesX01)+' wedstr.</div>'+
+          _avgBasis(name,avg,activeFilter==='toernooi')+
           '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px">'+
             sTile(avg.avg3,'3-pijl gem.','var(--accent)')+
             sTile(avg.avg1,'1-pijl gem.','var(--accent2)')+
@@ -12049,6 +12083,7 @@ function _renderLeaderboardBody(tab,month){
       coAttempts:avg?avg.checkoutAttempts:0,
       wins:p.wins||0,
       games:p.games||0,
+      n:avg?avg.gamesX01:0,
       highTurn:avg?avg.highTurn:0
     };
   });
@@ -12086,7 +12121,8 @@ function _renderLeaderboardBody(tab,month){
     filtered.map(function(r,i){
       return'<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:'+(i===0?'rgba(239,68,68,0.1)':'var(--surface)')+';border:1px solid '+(i===0?'rgba(239,68,68,0.3)':'var(--border)')+';border-radius:var(--radius-sm);margin-bottom:6px">'+
         '<div style="font-size:20px;min-width:28px;text-align:center">'+(medals[i]||'<span style="font-size:13px;color:var(--muted)">'+(i+1)+'</span>')+'</div>'+
-        '<div style="flex:1;font-size:14px;font-weight:700">'+_nm(r.name)+_whoTag(r.name)+'</div>'+
+        '<div style="flex:1"><div style="font-size:14px;font-weight:700">'+_nm(r.name)+_whoTag(r.name)+'</div>'+
+          ((tab==='avg'||tab==='180'||tab==='high')?'<div class="lb-basis" style="font-size:11px;color:var(--muted)">'+_esc(_pl(r.n,'wedstrijd','wedstrijden'))+'</div>':'')+'</div>'+
         '<div style="font-size:20px;font-weight:900;color:'+(i===0?'var(--accent)':'var(--text)')+'">'+_esc(getValue(r))+'</div>'+
       '</div>';
     }).join('');
@@ -12342,13 +12378,14 @@ function buildPersonalRecords(name){
   var db=getDB();var p=db[name];if(!p)return'';
   var x01=p.gameHistory.filter(function(g){return g.detailedStats});
   if(!x01.length)return'';
-  var bestAvg=0,bestHigh=0,bestCo=0,streak=0,maxStreak=0,curStreak=0;
+  var bestAvg=0,bestHigh=0,bestCo=0,bestCoG=null,streak=0,maxStreak=0,curStreak=0;
   x01.forEach(function(g){
     var s=g.detailedStats;
     if(s.avg3>bestAvg)bestAvg=s.avg3;
     if(s.highTurn>bestHigh)bestHigh=s.highTurn;
-    if(s.checkoutPct&&s.checkoutPct>bestCo)bestCo=s.checkoutPct;
+    if(s.checkoutPct&&s.checkoutPct>bestCo){bestCo=s.checkoutPct;bestCoG=s;}
   });
+  var _coN=(bestCoG&&bestCoG.checkoutAttempts>0)?(bestCoG.checkoutHits+'/'+bestCoG.checkoutAttempts):'';
   // Winning streak (history is newest first)
   var reversed=x01.slice().reverse();
   reversed.forEach(function(g){
@@ -12359,9 +12396,9 @@ function buildPersonalRecords(name){
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px">'+
       '<div style="background:var(--card);border-radius:var(--radius-sm);padding:7px;text-align:center"><div class="dv" style="font-size:17px;font-weight:800;color:var(--accent-fg)">'+_esc(bestAvg)+'</div><div style="font-size:12px;color:var(--muted);margin-top:1px">Best gem.</div></div>'+
       '<div style="background:var(--card);border-radius:var(--radius-sm);padding:7px;text-align:center"><div class="dv" style="font-size:17px;font-weight:800;color:var(--accent-fg)">'+_esc(bestHigh)+'</div><div style="font-size:12px;color:var(--muted);margin-top:1px">Hoogste beurt</div></div>'+
-      '<div style="background:var(--card);border-radius:var(--radius-sm);padding:7px;text-align:center"><div class="dv" style="font-size:17px;font-weight:800;color:var(--accent2)">'+_esc(bestCo?bestCo+'%':'—')+'</div><div style="font-size:12px;color:var(--muted);margin-top:1px">Best dubbel %</div></div>'+
+      '<div style="background:var(--card);border-radius:var(--radius-sm);padding:7px;text-align:center"><div class="dv" style="font-size:17px;font-weight:800;color:var(--accent2)">'+_esc(bestCo?bestCo+'%':'—')+'</div><div style="font-size:12px;color:var(--muted);margin-top:1px">Best dubbel %</div>'+'<div class="rec-co-n" style="font-size:12px;color:var(--muted)">'+_esc(_coN)+'</div></div>'+
       '<div style="background:var(--card);border-radius:var(--radius-sm);padding:7px;text-align:center"><div class="dv" style="font-size:17px;font-weight:800;color:var(--hit-text)">'+_esc(maxStreak)+'</div><div style="font-size:12px;color:var(--muted);margin-top:1px">Win streak</div></div>'+
-    '</div>'+_bestLegCard(name);
+    '</div>'+_basisNote('Op basis van '+_pl(x01.length,'X01-wedstrijd','X01-wedstrijden'))+_bestLegCard(name);
 }
 
 function buildAvgGraph(name){
@@ -12372,6 +12409,7 @@ function buildAvgGraph(name){
   var maxV=Math.max.apply(null,avgs)||1;
   var minV=Math.max(0,Math.min.apply(null,avgs)-10);
   var W=280,H=80,pad=10;
+  var _gn=_basisNote('Laatste '+_pl(x01.length,'wedstrijd','wedstrijden')+' (max. 12)',10);
   var pts=avgs.map(function(v,i){
     var x=pad+i*(W-2*pad)/(avgs.length-1);
     var y=H-pad-(v-minV)/(maxV-minV+0.01)*(H-2*pad);
@@ -12385,8 +12423,8 @@ function buildAvgGraph(name){
     return'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"/>'+
       '<text x="'+p[0].toFixed(1)+'" y="'+labelY.toFixed(1)+'" fill="var(--text)" font-size="10" font-weight="700" text-anchor="'+labelAnchor+'" font-family="DBT Flow, -apple-system, sans-serif">'+_esc(avgs[i])+'</text>';
   }).join('');
-  return'<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:flex;align-items:center"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:inline-block;vertical-align:middle;flex-shrink:0;margin-right:4px\"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>Gemiddelde over tijd</div>'+
-    '<div style="background:var(--card);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:10px">'+
+  return _html('<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:flex;align-items:center"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:inline-block;vertical-align:middle;flex-shrink:0;margin-right:4px\"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>Gemiddelde over tijd</div>'+
+    '<div style="background:var(--card);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:4px">'+
       '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="overflow:visible">'+
         '<defs><linearGradient id="ag_'+name.replace(/\W/g,'')+'" x1="0" y1="0" x2="0" y2="1">'+
           '<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.25"/>'+
@@ -12399,7 +12437,7 @@ function buildAvgGraph(name){
       '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px">'+
         '<span>'+_esc(x01[0].date)+'</span><span>'+_esc(x01[x01.length-1].date)+'</span>'+
       '</div>'+
-    '</div>';
+    '</div>',_gn);
 }
 
 // ═══════════════════════════════════════════
@@ -12710,11 +12748,11 @@ function recordDoubleHit(playerName,dbl){
 function buildRcoStats(name){
   var p=getDB()[name];if(!p)return '';
   var gs=(p.gameHistory||[]).filter(function(g){return g.gameType==='randomco';});if(!gs.length)return '';
-  var hits=0,att=0,best=0,bestPts=0,brk={};
+  var hits=0,att=0,best=0,bestPts=0,brk={},m=0;
   gs.forEach(function(g){
     var pts=g.highScore!=null?g.highScore:(g.score||0);if(pts>bestPts)bestPts=pts;
     var r=g.rcoStats;if(!r)return;
-    hits+=r.hits||0;att+=r.att||0;if((r.best||0)>best)best=r.best;
+    m++;hits+=r.hits||0;att+=r.att||0;if((r.best||0)>best)best=r.best;
     Object.keys(r.brk||{}).forEach(function(k){var b=brk[k]||(brk[k]=[0,0]);b[0]+=r.brk[k][0];b[1]+=r.brk[k][1];});
   });
   var tile=function(v,l,c){return '<div style="background:var(--card);border-radius:var(--radius-sm);padding:9px 6px;text-align:center"><div class="dv" style="font-size:22px;font-weight:900;color:'+c+'">'+_esc(v)+'</div><div style="font-size:12px;color:var(--muted);margin-top:2px">'+_esc(l)+'</div></div>';};
@@ -12722,6 +12760,7 @@ function buildRcoStats(name){
     tile(att?Math.round(hits/att*100)+'%':'—','Uitgegooid','var(--accent)')+
     tile(best||'—','Hoogste checkout','var(--accent2)')+
     tile(bestPts,'Meeste punten','var(--hit-text)')+'</div>';
+  h+=_rcoNotes(gs.length,m,hits,att);
   var keys=RCO_BRACKETS.map(function(b){return b[0]+'–'+Math.min(170,b[1]);}).filter(function(k){return brk[k]&&brk[k][1];});
   if(keys.length){
     h+='<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:4px 0 6px">Uitgegooid per bereik</div>'+

@@ -88,7 +88,7 @@ await S.t('overige filters (501, 301, alle): tellers en gemiddeldetegels identie
     for (const db of DBS) { const { p, errs } = await page(b, { db, fast: 10 });
       if (root) { await p.unroute('http://app.test/**'); await p.route('http://app.test/**', r => { const f = new URL(r.request().url()).pathname.slice(1) || 'index.html'; const fp = path.join(root, f); if (!fs.existsSync(fp)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ body: fs.readFileSync(fp), contentType: 'text/html' }); }); }
       await open(p, 500);
-      out.push(await p.evaluate(() => { const r = { f: JSON.stringify(['Tom', 'Henk'].map(n => calcPlayerAvgStats(n))), l: JSON.stringify([bestLeg('Tom', 501), bestLeg('Tom', 301)]), rec: buildPersonalRecords('Tom'), g: buildAvgGraph('Tom'), d: buildDoubleStats('Tom'), v: [] };
+      out.push(await p.evaluate(() => { const r = { f: JSON.stringify(['Tom', 'Henk'].map(n => calcPlayerAvgStats(n))), l: JSON.stringify([bestLeg('Tom', 501), bestLeg('Tom', 301)]), rec: buildPersonalRecords('Tom').replace(/<div class="(st-basis|rec-co-n)"[^>]*>.*?<\/div>/g, ''), g: (buildAvgGraph('Tom').match(/<svg viewBox.*?<\/svg>/) || [''])[0], d: buildDoubleStats('Tom'), v: [] };
         ['alle', '501', '301', 'cricket'].forEach(f => { statsSelectedPlayer = 'Tom'; statsGameFilter.Tom = f; showScreen('screen-stats'); renderStats();
           r.v.push([f, [...document.querySelectorAll('#stats-content .metrics .metric')].map(e => e.innerText).join('|'), [...document.querySelectorAll('#stats-content .dv')].map(e => e.textContent).join('|')]); });
         return r; }));
