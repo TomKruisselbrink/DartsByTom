@@ -511,6 +511,8 @@ body::before{
 .x01-dbl-back{margin-top:var(--sp-7);background:none;border:none;color:var(--text-soft);font:inherit;font-size:var(--fs-small);font-weight:var(--fw-bold);text-decoration:underline;text-underline-offset:3px;padding:var(--sp-5);cursor:pointer;min-height:44px}
 /* kop: Stats en Stop rechts naast "Beurt"; spelinfo krijgt voorrang (krimpt met ellips, de knoppen niet) */
 #x01-head{align-items:center}
+#x01-head .g-head-sub.x-sub-2{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+@media (orientation:landscape) and (min-width:1000px){html:not(.x01-nocq) #x01-head .g-head-sub.x-sub-2,#x01-head .g-head-sub.x-sub-2{white-space:nowrap;display:block;-webkit-line-clamp:unset}} /* kantine: ruimte genoeg, één regel */
 #x01-head .g-head-l{flex:1 1 auto}
 .x01-hr{display:flex;align-items:center;gap:var(--sp-3);flex:none}
 .x01-acts{display:flex;align-items:center;gap:var(--sp-3);flex:none}
@@ -2418,6 +2420,14 @@ video {
 <body>
 <script>
 var I18N={
+"Vroege rondes": "Early rounds",
+"Kwartfinale": "Quarter-final",
+"REGELS PER RONDE": "RULES PER ROUND",
+"Regels per ronde": "Rules per round",
+"WEDSTRIJDREGELS": "MATCH RULES",
+"Regels aanpassen": "Edit rules",
+"Speel wedstrijd": "Play match",
+"Het aantal rondes hangt af van het aantal deelnemers. Alleen de rondes die er zijn, worden gespeeld.": "The number of rounds depends on the number of participants. Only the rounds that exist are played.",
 "Onafgemaakt potje": "Unfinished game",
 "Onafgemaakte toernooi-leg": "Unfinished tournament leg",
 "Onafgemaakt toernooi": "Unfinished tournament",
@@ -3278,6 +3288,8 @@ var I18N={
 // Werkt via een MutationObserver: ook meldingen, pop-ups en teksten met namen/getallen (via patronen).
 var _lang=(function(){try{return localStorage.getItem('lang')||'nl';}catch(e){return 'nl';}})();
 var I18N_PATTERNS=[
+[/^Ronde (\d+)–(\d+)$/,'Round $1–$2'],
+[/^(\d+) deelnemers? · (\d+) rondes?$/,function(m){return m[1]+' participant'+(m[1]==='1'?'':'s')+' · '+m[2]+' round'+(m[2]==='1'?'':'s');}],
 [/^Eerst (\d+) (legs?|sets?) wint de (set|wedstrijd)$/,function(m){return 'First to '+m[1]+' '+m[2]+' wins the '+(m[3]==='set'?'set':'match');}],
 [/^Legs totaal (\d+–\d+)$/,'Legs total $1'],
 [/^Foutlog \((\d+)\)$/,'Error log ($1)'],
@@ -4093,6 +4105,7 @@ function _tr1(n){
           <button class="seg-btn" id="trn-dout-no" onclick="setTrnDoubleOut(false)">Straight out</button>
         </div>
         <div style="font-size:13px;color:var(--su-muted);margin-bottom:14px">Gooi exact de score leeg op een dubbel</div>
+        <div id="trn-bo-wrap">
         <span class="setup-section-label">PER DUEL</span>
         <div class="seg-ctrl" style="grid-template-columns:repeat(3,1fr);margin-bottom:4px">
           <button class="seg-btn" id="trn-bo-1" onclick="setTrnBO(1)">Best of 1</button>
@@ -4100,7 +4113,9 @@ function _tr1(n){
           <button class="seg-btn" id="trn-bo-5" onclick="setTrnBO(5)">Best of 5</button>
         </div>
         <div style="font-size:13px;color:var(--su-muted)">Best of 3: wie het eerst 2 legs wint, gaat door</div>
+        </div>
       </div>
+      <div id="trn-rules-wrap" style="display:none;flex-direction:column;gap:12px;margin-top:12px"></div>
     </div>
 
     <!-- Stap 3: Deelnemers -->
@@ -4115,6 +4130,7 @@ function _tr1(n){
         <div id="trn-player-error" class="error" style="font-size:12px;min-height:16px"></div>
         <div id="trn-known-names" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px"></div>
       </div>
+      <div class="setup-card" id="trn-rules-summary" style="display:none;margin-top:12px"></div>
     </div>
 
     <!-- Error + actiebalk -->
@@ -4748,6 +4764,7 @@ var trn={
   knockoutBracket:[],
   // current match
   currentMatch:null,
+  koRules:null,     // stap 2: regelblokken per ronde {v:1,early,qf,sf,final}; null = oud leg-voor-leg-model
   currentRound:0,  // bracket round index
   phase:'group'    // 'group' or 'knockout'
 };
@@ -6102,6 +6119,7 @@ function updatePlayerStat(name,gameType,data){
   if(data.setResult)entry.setResult=data.setResult;     // e.g. "2–1"
   if(data.matchFormat)entry.matchFormat=data.matchFormat;
   if(data.matchRules)entry.matchRules=data.matchRules; // v254: gestructureerde wedstrijdregels (alleen aanvullend)
+  if(data.trn)entry.trn=data.trn; // stap 2: toernooiwedstrijd {fmt,r (1 = finale),of} (alleen aanvullend)
   if(data.highScore!=null)entry.highScore=data.highScore;
   if(data.hiStats)entry.hiStats=data.hiStats;
   if(data.rcoStats)entry.rcoStats=data.rcoStats;
@@ -6964,6 +6982,7 @@ function goToTrnStep(n){
   var titleEl=document.getElementById('trn-main-title');
   if(titleEl)titleEl.textContent=titleMap[trnStep]||'';
   if(trnStep===3){renderTrnPlayers();renderKnownNames('#trn-known-names');}
+  trnRulesRefresh();
   var ac=document.getElementById('app-content');if(ac)ac.scrollTop=0;
 }
 function updateTrnStepper(){
@@ -6997,7 +7016,7 @@ function updateTrnActionBar(){
     if(btnNext){btnNext.innerHTML='Regels →';btnNext.onclick=function(){goToTrnStep(2);};}
   } else if(trnStep===2){
     if(ctx)ctx.textContent='Toernooi';
-    if(main)main.textContent=(trnGame||501)+' · '+(trnDoubleOut?'Double out':'Straight out')+' · Best of '+(trnBO||3);
+    if(main)main.textContent=(trnGame||501)+' · '+(trnDoubleOut?'Double out':'Straight out')+' · '+(trnFormat==='knockout'?trnRulesBrief():'Best of '+(trnBO||3));
     if(btnNext){btnNext.innerHTML='Deelnemers →';btnNext.onclick=function(){goToTrnStep(3);};}
   } else {
     if(ctx)ctx.textContent='Toernooi';
@@ -8021,7 +8040,7 @@ function setTrnGameCustom(){
 
 function renderTrnSetup(){
   trnStep=1;
-  trnPlayers=[];trnFormat='knockout';trnDoubleOut=true;trnBO=3;trnGroups=3;
+  trnPlayers=[];trnFormat='knockout';trnDoubleOut=true;trnBO=3;trnGroups=3;trnBlocks=null;_trnMem={};
   var pi=document.getElementById('trn-player-input');if(pi)pi.value='';
   var se=document.getElementById('trn-setup-error');if(se)se.textContent='';
   renderTrnFormatBtns();
@@ -8056,7 +8075,7 @@ function renderTrnFormatBtns(){
     head.innerHTML='<span class="trn-fmt-icon">'+icons[f.id]+'</span>'+
       '<span class="trn-fmt-text"><span class="trn-fmt-title" style="display:block">'+f.label+'</span><span class="trn-fmt-sub" style="display:block">'+f.sub+'</span></span>'+
       '<span class="trn-fmt-radio" aria-hidden="true"></span>';
-    head.onclick=function(){trnFormat=f.id;renderTrnFormatBtns();updateTrnActionBar();};
+    head.onclick=function(){trnFormat=f.id;renderTrnFormatBtns();trnRulesRefresh();updateTrnActionBar();};
     card.appendChild(head);
     if(f.id==='group'&&isActive){
       var g=document.createElement('div');
@@ -8083,6 +8102,109 @@ function setTrnBO(v){
     if(el)el.className='seg-btn'+(n===v?' active':'');
   });
   updateTrnActionBar();
+}
+// ═══ Toernooisetup: regels per ronde (stap 2, fase B) ═══
+// Alleen bij knock-out. Per zichtbaar blok dezelfde keuzes als de gewone X01-setup (v254): Sets Uit / First to / Best of en
+// Legs First to / Best of, met dezelfde aantallen (MM_FT_N / MM_BO_N). Eigen ids (trn-mm-…), de gewone setup blijft ongemoeid.
+// Het aantal zichtbare blokken volgt uit het aantal deelnemers (zie trnVisibleBlocks); zonder deelnemers staan alle vier er.
+var TRN_BLOCK_NAMES={early:'Vroege rondes',qf:'Kwartfinale',sf:'Halve finale',final:'Finale'};
+var _trnMem={}; // 'blok.deel' → {firstto:n,bestof:n}: laatst gekozen aantal per formaat (formaatwissel kiest precies dat aantal)
+function _trnTotalFor(n){var s=1;while(s<n)s*=2;var t=0;for(;s>1;s/=2)t++;return t;}
+function trnVisibleBlocks(){
+  var n=trnPlayers?trnPlayers.length:0;if(n<2)return {keys:TRN_BLOCKS.slice(),total:0,n:n};
+  var t=_trnTotalFor(n);
+  return {keys:t>=4?TRN_BLOCKS.slice():TRN_BLOCKS.slice(4-t),total:t,n:n};
+}
+function trnBlocksEnsure(){if(!trnBlocksNormalize(trnBlocks))trnBlocks=trnBlocksDefault();return trnBlocks;}
+function _trnEarlyNote(total){ // welke rondes het blok 'Vroege rondes' dekt
+  if(total<4)return '';var k=total-3;return k===1?'Ronde 1':'Ronde 1–'+k;
+}
+function _trnDerived(r,part){
+  var f=r[part];if(!f)return '';var need=mmNeed(f),unit=part==='sets'?(need===1?'set':'sets'):(need===1?'leg':'legs');
+  return 'Eerst '+need+' '+unit+' wint '+(part==='sets'?'de wedstrijd':(r.sets?'de set':'de wedstrijd'));
+}
+function trnBlkFmt(b,part,k){
+  trnBlocksEnsure();var r=trnBlocks[b];if(!r)return;
+  if(part==='sets'&&k==='off'){r.sets=null;}
+  else if(part==='sets'||part==='legs'){
+    var cur=r[part];if(cur&&cur.fmt===k)return;
+    var mem=_trnMem[b+'.'+part]||(_trnMem[b+'.'+part]={firstto:2,bestof:3});
+    if(cur)mem[cur.fmt]=cur.n;
+    r[part]={fmt:k,n:mem[k]};
+  }
+  trnRulesRender();
+}
+function trnBlkN(b,part,n){
+  trnBlocksEnsure();var r=trnBlocks[b];if(!r||!r[part])return;var f=r[part];
+  if((f.fmt==='firstto'?MM_FT_N:MM_BO_N).indexOf(n)<0)return;
+  f.n=n;(_trnMem[b+'.'+part]||(_trnMem[b+'.'+part]={firstto:2,bestof:3}))[f.fmt]=n;trnRulesRender();
+}
+function trnRulesRender(){
+  var wrap=document.getElementById('trn-rules-wrap');if(!wrap||trnFormat!=='knockout')return;
+  trnBlocksEnsure();var vis=trnVisibleBlocks();wrap.textContent='';
+  var head=_mmEl('div','setup-card');
+  head.appendChild(_mmEl('span','setup-section-label','REGELS PER RONDE'));
+  var note=_mmEl('div',null,vis.total?(vis.n+' '+(vis.n===1?'deelnemer':'deelnemers')+' · '+vis.total+' '+(vis.total===1?'ronde':'rondes')):'Het aantal rondes hangt af van het aantal deelnemers. Alleen de rondes die er zijn, worden gespeeld.');
+  note.id='trn-rules-note';note.style.cssText='font-size:13px;color:var(--su-muted)';head.appendChild(note);wrap.appendChild(head);
+  vis.keys.forEach(function(b){
+    var r=trnBlocks[b],card=_mmEl('div','setup-card');card.id='trn-mm-card-'+b;
+    var t=_mmEl('div',null,null);t.style.cssText='font-size:17px;font-weight:800;color:var(--su-text);margin-bottom:2px';
+    t.appendChild(_mmEl('span',null,TRN_BLOCK_NAMES[b]));
+    var en=b==='early'?_trnEarlyNote(vis.total):'';
+    if(en){var e2=_mmEl('span',null,' · '+en);e2.style.cssText='font-weight:600;font-size:13px;color:var(--su-muted)';t.appendChild(e2);}
+    card.appendChild(t);
+    var sm=_mmEl('div',null,mmSubLabel(r));sm.id='trn-mm-'+b+'-sum';sm.style.cssText='font-size:12px;color:var(--su-muted);margin-bottom:10px';card.appendChild(sm);
+    ['sets','legs'].forEach(function(part){
+      var f=r[part],on=!!f;
+      var lab=_mmEl('span','setup-section-label',part==='sets'?'SETS':'LEGS');
+      if(part==='legs'&&r.sets){var sub=_mmEl('span',null,' (per set)');sub.style.cssText='text-transform:none;letter-spacing:0;font-weight:500';lab.appendChild(sub);}
+      card.appendChild(lab);
+      var mk=function(id,label,active,fn,cls){var bt=_mmEl('button',(cls||'seg-btn')+(active?' active':''),label);bt.id=id;bt.addEventListener('click',fn);return bt;};
+      var seg=_mmEl('div','seg-ctrl');seg.style.gridTemplateColumns='repeat('+(part==='sets'?3:2)+',1fr)';
+      if(part==='sets'){
+        var off=mk('trn-mm-'+b+'-sets-off','',!on,function(){trnBlkFmt(b,'sets','off');});
+        off.appendChild(_mmEl('span','notranslate',(typeof _lang!=='undefined'&&_lang==='en')?'Off':'Uit')); // zoals in de gewone setup: "Uit" is elders "Out"
+        seg.appendChild(off);
+      }
+      ['firstto','bestof'].forEach(function(k){seg.appendChild(mk('trn-mm-'+b+'-'+part+'-'+k,k==='firstto'?'First to':'Best of',on&&f.fmt===k,function(){trnBlkFmt(b,part,k);}));});
+      card.appendChild(seg);
+      if(on){
+        var ns=f.fmt==='firstto'?MM_FT_N:MM_BO_N;
+        var nseg=_mmEl('div','seg-ctrl');nseg.style.gridTemplateColumns='repeat('+ns.length+',1fr)';nseg.style.marginTop='10px';
+        ns.forEach(function(v){nseg.appendChild(mk('trn-mm-'+b+'-'+part+'-n'+v,String(v),f.n===v,function(){trnBlkN(b,part,v);},'seg-btn seg-btn-num'));});
+        card.appendChild(nseg);
+        var d=_mmEl('div',null,_trnDerived(r,part));d.id='trn-mm-'+b+'-'+part+'-derived';d.style.cssText='font-size:12px;color:var(--su-muted);text-align:center;margin-top:8px;margin-bottom:12px';card.appendChild(d);
+      } else seg.style.marginBottom='12px';
+    });
+    wrap.appendChild(card);
+  });
+  updateTrnActionBar();trnRulesSummary();
+}
+function trnRulesBrief(){ // één regel voor de actiebalk: gelijke regels overal → die regels, anders "Regels per ronde"
+  trnBlocksEnsure();var labs=trnVisibleBlocks().keys.map(function(b){return mmSubLabel(trnBlocks[b]);});
+  return labs.every(function(l){return l===labs[0];})?labs[0]:'Regels per ronde';
+}
+function trnRulesSummary(){ // stap 3: wat er per ronde gespeeld wordt, met een knop terug naar de regels
+  var el=document.getElementById('trn-rules-summary');if(!el)return;
+  var vis=trnVisibleBlocks();
+  if(trnFormat!=='knockout'||!vis.total){el.style.display='none';el.textContent='';return;}
+  trnBlocksEnsure();el.style.display='';el.textContent='';
+  el.appendChild(_mmEl('span','setup-section-label','WEDSTRIJDREGELS'));
+  vis.keys.forEach(function(b){
+    var row=_mmEl('div',null,null);row.id='trn-sum-'+b;row.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:14px';
+    var l=_mmEl('span',null,null);l.appendChild(_mmEl('span',null,TRN_BLOCK_NAMES[b]));
+    if(b==='early'&&vis.total>=4){var e2=_mmEl('span',null,' · '+_trnEarlyNote(vis.total));e2.style.color='var(--su-muted)';l.appendChild(e2);}
+    var rr=_mmEl('span','notranslate',mmSubLabel(trnBlocks[b]));rr.style.cssText='font-weight:700;text-align:right';
+    row.appendChild(l);row.appendChild(rr);el.appendChild(row);
+  });
+  var bt=_mmEl('button','btn btn-full','Regels aanpassen');bt.id='trn-sum-edit';bt.style.marginTop='8px';bt.addEventListener('click',function(){goToTrnStep(2);});el.appendChild(bt);
+}
+function trnRulesRefresh(){ // knock-out: blokken per ronde; round robin en groepsfase: de oude "Per duel"-keuze, ongewijzigd
+  var ko=trnFormat==='knockout';
+  var bo=document.getElementById('trn-bo-wrap'),rw=document.getElementById('trn-rules-wrap');
+  if(bo)bo.style.display=ko?'none':'';
+  if(rw)rw.style.display=ko?'flex':'none';
+  if(ko)trnRulesRender();else trnRulesSummary();
 }
 function setTrnGroups(v){
   trnGroups=v;
@@ -8115,6 +8237,7 @@ function renderTrnPlayers(){
   if(lbl)lbl.textContent='DEELNEMERS · '+trnPlayers.length;
   renderKnownNames('#trn-known-names'); // zoals renderSetupPlayers: de chips tonen meteen wie al meedoet (groene tekst + vinkje)
   updateTrnActionBar();
+  trnRulesRefresh(); // het aantal rondes (en dus de zichtbare blokken) volgt uit het aantal deelnemers
 }
 
 function shuffle(arr){
@@ -8136,6 +8259,8 @@ function startTournament(){
     gameScore=parseInt(document.getElementById('trn-game-custom-val').value)||1001;
   }
   trn.gameScore=gameScore;
+  // stap 2: alleen een knock-out krijgt regelblokken (nieuwe volledige wedstrijden); round robin en groepsfase blijven leg-voor-leg
+  trn.koRules=(trnFormat==='knockout')?(trnBlocksNormalize(trnBlocks)||trnBlocksDefault()):null;
   trn.players=trnPlayers.slice();trn.currentMatch=null;trn.phase='group';trn.rrPhase='rr';trn.rrPlayoffMatches=[];
 
   if(trnFormat==='knockout'){
@@ -8151,15 +8276,40 @@ function startTournament(){
 // ═══════════════════════════════════════════
 // KNOCKOUT
 // ═══════════════════════════════════════════
+// ═══ Toernooi: regelblokken per ronde (stap 2, fase A) ═══
+// Vier blokken, geteld vanaf de finale: Finale · Halve finale · Kwartfinale · Vroege rondes (alles daarvoor).
+// Elke nieuwe wedstrijd krijgt een eigen kopie van zijn regels in match.rules (v254-model); een wedstrijd zonder
+// match.rules is een oude wedstrijd en blijft leg voor leg werken.
+var TRN_BLOCKS=['early','qf','sf','final'];
+var trnBlocks=null; // setup-keuze {early,qf,sf,final} (elk mm-regels); null = afleiden uit trnBO (de keuze zelf komt in fase B)
+function _trnBlockKey(ri,total){var rem=total-ri;return rem<=1?'final':rem===2?'sf':rem===3?'qf':'early';}
+function _koTotal(){ // aantal rondes; ronde 0 heeft size/2 wedstrijden (macht van 2), dus log2 + 1. Werkt ook voor oude toernooien.
+  var b=trn.bracket;if(!b||!b.length||!b[0].length)return 0;
+  var n=b[0].length,t=1;while(n>1){n=Math.ceil(n/2);t++;}return t;
+}
+function trnBlocksNormalize(b){ // geldige blokken (verse kopieën) of null
+  if(!b||typeof b!=='object')return null;var out={v:1};
+  for(var i=0;i<TRN_BLOCKS.length;i++){var r=mmNormalize(b[TRN_BLOCKS[i]]);if(!r)return null;out[TRN_BLOCKS[i]]=r;}
+  return out;
+}
+function trnBlocksDefault(){ // zolang er nog geen keuze per ronde is: overal de oude Best of N legs
+  var b={v:1};TRN_BLOCKS.forEach(function(k){b[k]=mmFromLegacy('bestof',trnBO||1,1);});return b;
+}
+function _koMatch(p1,p2,ri,total){
+  var m={p1:p1,p2:p2,w1:0,w2:0,winner:p2===null?p1:null,done:p2===null};
+  if(trn.koRules){var r=mmNormalize(trn.koRules[_trnBlockKey(ri,total)]);if(r)m.rules=r;}
+  return m;
+}
 function buildKnockoutBracket(players){
   // Pad to power of 2
   var size=1;while(size<players.length)size*=2;
+  var total=0;for(var t=size;t>1;t/=2)total++;
   var seeded=players.slice();
   while(seeded.length<size)seeded.push(null); // bye
   var rounds=[];
   var firstRound=[];
   for(var i=0;i<size;i+=2){
-    firstRound.push({p1:seeded[i],p2:seeded[i+1],w1:0,w2:0,winner:seeded[i+1]===null?seeded[i]:null,done:seeded[i+1]===null});
+    firstRound.push(_koMatch(seeded[i],seeded[i+1],0,total));
   }
   rounds.push(firstRound);
   trn.bracket=rounds;trn.currentRound=0;
@@ -8174,10 +8324,10 @@ function advanceKnockout(){
     var allDone=cur.every(function(m){return m.done});
     if(allDone&&cur.length>1){
       var winners=cur.map(function(m){return m.winner});
-      var next=[];
+      var next=[],ri=trn.bracket.length,total=_koTotal();
       for(var i=0;i<winners.length;i+=2){
         var p1=winners[i],p2=winners[i+1]||null;
-        next.push({p1:p1,p2:p2,w1:0,w2:0,winner:p2===null?p1:null,done:p2===null});
+        next.push(_koMatch(p1,p2,ri,total));
       }
       trn.bracket.push(next);changed=true;
     }
@@ -8331,7 +8481,11 @@ function launchTrnMatchWithStart(match,onWin,startIdx){
   var score=trn.gameScore||501;
   var gameType=score===301?'301':'501';
   var players=startIdx===1?[match.p2,match.p1]:[match.p1,match.p2];
-  launchGame(gameType,players,trn.doubleOut,'bestof',trn.bestOf,1,score);
+  // stap 2: een wedstrijd met eigen regels is één volledige X01-wedstrijd (v254-model); zonder regels blijft het leg voor leg
+  var full=mmNormalize(match.rules);
+  state.trnFull=!!full;
+  if(full)launchGame(gameType,players,trn.doubleOut,'bestof',1,1,score,0,full);
+  else launchGame(gameType,players,trn.doubleOut,'bestof',trn.bestOf,1,score);
 }
 
 function launchGame(gameType,players,dblOut,fmt,n,sets,startScore,startIdx,rules){
@@ -8420,7 +8574,7 @@ function launchGame(gameType,players,dblOut,fmt,n,sets,startScore,startIdx,rules
 // TOURNAMENT OVERVIEW RENDER
 // ═══════════════════════════════════════════
 function _trnFormatLabel(){
-  return (trn.format==='knockout'?'Knock-out':trn.format==='roundrobin'?'Round Robin':'Groepsfase + knock-out')+(trn.bestOf?' · Best of '+trn.bestOf:'');
+  return (trn.format==='knockout'?'Knock-out':trn.format==='roundrobin'?'Round Robin':'Groepsfase + knock-out')+(trn.bestOf&&!trn.koRules?' · Best of '+trn.bestOf:''); // knock-out met regelblokken: de regels staan per ronde
 }
 function _trnHead(el,active){
   var hasStand=trn.format==='roundrobin'||(trn.format==='group'&&trn.phase==='group');
@@ -8455,7 +8609,7 @@ function renderTrnOverview(){
 
 function matchHeader(match,label,isCurrent,isLocked){
   var winsNeeded=Math.ceil(trn.bestOf/2);
-  if(isCurrent===undefined) isCurrent=!match.done&&(match.w1<winsNeeded&&match.w2<winsNeeded);
+  if(isCurrent===undefined) isCurrent=!match.done&&(match.rules?true:(match.w1<winsNeeded&&match.w2<winsNeeded)); // wedstrijd met eigen regels: één keer spelen, geen leg-teller
   if(isLocked===undefined) isLocked=false;
   var div=document.createElement('div');
   div.className='trn-match'+(match.done?' done':isCurrent?' current':isLocked?' locked':'');
@@ -8477,12 +8631,9 @@ function matchHeader(match,label,isCurrent,isLocked){
     var playBtn=document.createElement('button');
     playBtn.className='g-hit';
     playBtn.style.cssText='margin:4px 10px 10px;width:calc(100% - 20px);min-height:48px;font-size:16px';
-    playBtn.textContent='Speel leg '+(match.w1+match.w2+1);
+    playBtn.textContent=match.rules?'Speel wedstrijd':'Speel leg '+(match.w1+match.w2+1);
     playBtn.onclick=(function(m){return function(){
-      launchTrnMatch(m,function(winnerName){
-        trnRecordLegWin(m,winnerName);
-        renderTrnOverview();showScreen('screen-trn-overview');
-      });
+      launchTrnMatch(m,_trnResultCb(m));
     }})(match);
     div.appendChild(playBtn);
   }
@@ -8500,10 +8651,13 @@ function renderKnockoutOverview(el,isSubphase){
   trn.bracket.forEach(function(round,ri){
     var section=document.createElement('div');section.className='bracket-round';
     var title=document.createElement('div');title.className='bracket-round-title';
-    title.textContent=koRoundName(ri,totalRounds);
+    title.textContent=koRoundName(ri,_koTotal()||totalRounds);
+    // regels van deze ronde uit de wedstrijden zelf (match.rules); oude wedstrijden hebben er geen en blijven zonder
+    var _labs=[];round.forEach(function(m){var r=mmNormalize(m.rules);if(r){var l=mmSubLabel(r);if(_labs.indexOf(l)<0)_labs.push(l);}});
+    if(_labs.length){var _rs=document.createElement('span');_rs.className='bracket-round-rules notranslate';_rs.textContent=' · '+_labs.join(' / ');title.appendChild(_rs);}
     section.appendChild(title);
     round.forEach(function(match){
-      section.appendChild(matchHeader(match,koRoundName(ri,totalRounds)));
+      section.appendChild(matchHeader(match,koRoundName(ri,_koTotal()||totalRounds)));
     });
     el.appendChild(section);
   });
@@ -8636,6 +8790,31 @@ function renderStandings(){
 // ═══════════════════════════════════════════
 // TOURNAMENT LEG WIN RECORDING
 // ═══════════════════════════════════════════
+// Stap 2: volledige toernooiwedstrijd (state.trnFull) of oud leg-voor-leg-model (trnMode zonder trnFull)
+function _trnIsFull(){return !!(state.trnMode&&state.trnFull&&typeof trn!=='undefined'&&trn&&trn.currentMatch);}
+function _trnIsLegacy(){return !!(state.trnMode&&!state.trnFull);}
+function _trnResultCb(m){ // één callback voor start én hervatten
+  return function(winnerName,res){
+    if(m.rules&&res)trnRecordMatch(m,winnerName,res);else trnRecordLegWin(m,winnerName);
+    renderTrnOverview();showScreen('screen-trn-overview');
+  };
+}
+function _trnMatchRound(m){ // rondenummer vanaf de finale (1 = finale) en totaal, of null
+  var b=trn.bracket||[];
+  for(var ri=0;ri<b.length;ri++)if(b[ri].indexOf(m)>=0){var t=_koTotal();return {r:t-ri,of:t};}
+  return null;
+}
+// res = {legs:[p1,p2], sets:[p1,p2]|null}; w1/w2 = beslissende eenheid (sets met sets, anders legs), legTotal = alle legs
+function trnRecordMatch(match,winnerName,res){
+  if(!match||match.done||!res||!res.legs)return;
+  if(winnerName!==match.p1&&winnerName!==match.p2)return;
+  var u=res.sets||res.legs;
+  match.w1=u[0]||0;match.w2=u[1]||0;
+  match.legTotal=[res.legs[0]||0,res.legs[1]||0];
+  match.setTotal=res.sets?[res.sets[0]||0,res.sets[1]||0]:null;
+  match.winner=winnerName;match.done=true;
+  advanceKnockout();
+}
 function trnRecordLegWin(match,winnerName){
   var winsNeeded=Math.ceil(trn.bestOf/2);
   if(winnerName===match.p1)match.w1++;else match.w2++;
@@ -8686,7 +8865,7 @@ function renderGame(){
 
   // Format bar (tournament only, small)
   var legBar=document.getElementById('trn-leg-bar');
-  if(state.trnMode&&trn.currentMatch){
+  if(_trnIsLegacy()&&trn.currentMatch){
     var m=trn.currentMatch;
     legBar.style.display='block';
     legBar.textContent='LEG '+(m.w1+m.w2+1)+' VAN '+trn.bestOf+'  ·  '+m.p1+' '+m.w1+' – '+m.w2+' '+m.p2;
@@ -8704,15 +8883,17 @@ function renderGame(){
   var _hd=document.getElementById('x01-head');
   if(_hd){
     var _sub=(state.x01Start||501)+' · '+(state.doubleOut===false?'Straight out':'Double out');
-    if(hasLegs&&!state.trnMode)_sub+=' · '+mmSubLabel(state.rules);
+    if(hasLegs&&!_trnIsLegacy())_sub+=' · '+mmSubLabel(state.rules);
+    if(_trnIsFull()){var _mr0=_trnMatchRound(trn.currentMatch);if(!hasLegs)_sub+=' · '+mmSubLabel(state.rules);if(_mr0)_sub=koRoundName(_mr0.of-_mr0.r,_mr0.of)+' · '+_sub;} // toernooi: ronde vooraan, regels altijd zichtbaar; mag over twee regels (class x-sub-2)
     var _beurt=Math.floor((state.history?state.history.length:0)/Math.max(1,n))+1;
     // zonder sets: doorlopende legteller; met sets: setnummer en legnummer binnen de set
-    var _main=(hasLegs&&!state.trnMode)?(state.rules.sets?('Set '+(state.currentSet||1)+' · Leg '+((state.legInSet||0)+1)):('Leg '+(state.currentLeg||1))):('Beurt '+_esc(state.players[cur]));
+    var _main=(hasLegs&&!_trnIsLegacy())?(state.rules.sets?('Set '+(state.currentSet||1)+' · Leg '+((state.legInSet||0)+1)):('Leg '+(state.currentLeg||1))):('Beurt '+_esc(state.players[cur]));
     _hd.innerHTML='<div class="g-head-l"><span class="g-head-sub">'+_sub+'</span><span class="g-head-main">'+_main+'</span></div>'+
       '<div class="x01-hr"><div class="g-head-r">Beurt<b>'+_beurt+'</b></div><span class="x01-acts"><button type="button" class="x01-act" onclick="toggleX01Stats()" aria-label="Statistieken"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8"/></svg></button><button type="button" class="x01-act x01-stop" onclick="confirmEndGame()" aria-label="Stop"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></button></span></div>';
+    if(_trnIsFull()){var _s2=_hd.querySelector('.g-head-sub');if(_s2)_s2.classList.add('x-sub-2');} // toernooiwedstrijd: lange subregel over maximaal twee regels i.p.v. afkappen
     // 4D-1c: kop zonder legs (toernooi, 1 leg) = "Beurt <naam>"; op grote liggende schermen staat rechts al BEURT n,
     // dus daar alleen de naam (CSS wisselt .x-hm-long/.x-hm-short). Met DOM-functies, de naam als tekst.
-    if(!(hasLegs&&!state.trnMode)){var _hm=_hd.querySelector('.g-head-main');if(_hm){var _hl=document.createElement('span');_hl.className='x-hm-long';while(_hm.firstChild)_hl.appendChild(_hm.firstChild);var _hs=document.createElement('span');_hs.className='x-hm-short notranslate';_hs.textContent=state.players[cur];_hm.appendChild(_hl);_hm.appendChild(_hs);}}
+    if(!(hasLegs&&!_trnIsLegacy())){var _hm=_hd.querySelector('.g-head-main');if(_hm){var _hl=document.createElement('span');_hl.className='x-hm-long';while(_hm.firstChild)_hl.appendChild(_hm.firstChild);var _hs=document.createElement('span');_hs.className='x-hm-short notranslate';_hs.textContent=state.players[cur];_hm.appendChild(_hl);_hm.appendChild(_hs);}}
   }
   if(false){
     msBar.style.display='block';
@@ -8819,7 +9000,7 @@ function renderGame(){
   // Legstand (4D-1a, K9): cijfer in Flow; bij sets "sets n  legs n" (legs = in de lopende set);
   // bolletjes aanvullend als er ≤ 5 legs te winnen zijn en er 1–2 spelers zijn. Toernooi: elke leg is een eigen
   // potje, dus de stand komt uit trn.currentMatch (w1/w2), niet uit state.legWins.
-  var _trnM=(state.trnMode&&typeof trn!=='undefined'&&trn&&trn.currentMatch)?trn.currentMatch:null;
+  var _trnM=(_trnIsLegacy()&&typeof trn!=='undefined'&&trn&&trn.currentMatch)?trn.currentMatch:null;
   var _showLegs=_trnM?(trn.bestOf>1):hasLegs;
   function legDotsFor(pi){
     if(!_showLegs)return '';
@@ -9527,7 +9708,7 @@ function submitScore(){
 // Alleen na de worp die de hele wedstrijd beslist, en alleen bij single out (double out vraagt al "Was het op een double?").
 // Tussen de legs door geen vraag. Ongedaan gaat via de hervat-snapshot (zie _finishGate), dus ook legs/sets/toernooi exact terug.
 function _x01MatchEnds(wi){
-  if(state.trnMode&&trn&&trn.currentMatch){
+  if(_trnIsLegacy()&&trn&&trn.currentMatch){
     var m=trn.currentMatch,need=Math.ceil(trn.bestOf/2),w=state.players[wi];
     return ((w===m.p1?(m.w1||0):(m.w2||0))+1)>=need;
   }
@@ -9536,15 +9717,15 @@ function _x01MatchEnds(wi){
 }
 function _x01Finish(a){
   _mmEnsure();
-  var wi=a&&a.cur!=null?a.cur:state.currentPlayer,multi=state.trnMode||mmHasLegs(state.rules);
+  var wi=a&&a.cur!=null?a.cur:state.currentPlayer,multi=_trnIsLegacy()||mmHasLegs(state.rules);
   var reps=state.teamOf?[0,1]:state.players.map(function(n,i){return i;});
   var rows=reps.map(function(i){
     var me=state.teamOf?state.teamOf[i]===state.teamOf[wi]:i===wi,val;
     if(!multi)val=state.scores[i];
-    else if(state.trnMode&&trn.currentMatch){var m=trn.currentMatch,n=state.players[i];val=(n===m.p1?(m.w1||0):(m.w2||0))+(me?1:0);}
+    else if(_trnIsLegacy()&&trn.currentMatch){var m=trn.currentMatch,n=state.players[i];val=(n===m.p1?(m.w1||0):(m.w2||0))+(me?1:0);}
     else if(state.rules.sets)val=(state.setWins[i]||0)+(me?1:0);
     else val=(state.legWins[i]||0)+(me?1:0);
-    if(multi)val=val+(state.rules.sets&&!state.trnMode?(val===1?' set':' sets'):(val===1?' leg':' legs'));
+    if(multi)val=val+(state.rules.sets&&!_trnIsLegacy()?(val===1?' set':' sets'):(val===1?' leg':' legs'));
     return '<div class="stat-row"><span class="notranslate">'+_esc(state.teamOf?_teamName(i):state.players[i])+'</span><strong>'+_esc(val)+'</strong></div>';
   }).join('');
   _finishGate('x01',{cur:wi},rows,function(){endGame501(state.players[wi]);});
@@ -9763,7 +9944,7 @@ function endGame501(winnerName){
   // Save leg stats first (needed for both normal and tournament mode)
   saveLegData(winnerName);
   try{_legPbCheck(winnerName);}catch(e){_errLog(e,'endGame501')}
-  if(state.trnMode&&state.trnMatchCallback){
+  if(_trnIsLegacy()&&state.trnMatchCallback){
     var cb=state.trnMatchCallback;state.trnMode=false;state.trnMatchCallback=null;
     state.botPlayerIndex=-1;
     callerSay('Game shot, and the leg, '+callerName(winnerName)+'!',true);
@@ -9798,6 +9979,8 @@ function finishEndGame501(winnerName){
     var legResultStr=_reps.map(function(i){return (state.rules.sets?state.legTotal[i]:state.legWins[i])||0}).join('–');
     var setResultStr=state.rules.sets?_reps.map(function(i){return state.setWins[i]||0}).join('–'):null;
     var legsSnapshot=state.legsData?state.legsData.slice():[];
+    var _tm={};
+    if(_trnIsFull()){var _mr=_trnMatchRound(trn.currentMatch);_tm={trn:{fmt:trn.format,r:_mr?_mr.r:null,of:_mr?_mr.of:null}};} // herkenbaar als toernooiwedstrijd (fase C vult verder aan)
     state.players.forEach(function(n,i){
       var ds=calcDetailedStats(i);
       var _tw=state.teamOf?state.teamOf[i]===state.teamOf[wi]:n===winnerName;
@@ -9812,8 +9995,18 @@ function finishEndGame501(winnerName){
         setResult:setResultStr,
         matchFormat:mmLabel(state.rules),
         matchRules:JSON.parse(JSON.stringify(state.rules))
-      },_tx));
+      },_tx,_tm));
     });
+    if(_trnIsFull()){
+      var _cm=trn.currentMatch,_cb=state.trnMatchCallback;
+      var _i1=state.players.indexOf(_cm.p1),_i2=state.players.indexOf(_cm.p2);
+      var _lg=function(i){return (state.rules.sets?state.legTotal[i]:state.legWins[i])||0;};
+      var _res={legs:[_lg(_i1),_lg(_i2)],sets:state.rules.sets?[state.setWins[_i1]||0,state.setWins[_i2]||0]:null};
+      state.trnMode=false;state.trnFull=false;state.trnMatchCallback=null;state.botPlayerIndex=-1;
+      callerSay('Game shot, and the match, '+callerName(winnerName)+'!',true);
+      if(_cb)_cb(winnerName,_res);
+      return;
+    }
     var sub='';
     if(state.rules.sets) sub='Sets: '+_reps.map(function(i){return _teamName(i)+' '+state.setWins[i]}).join(' – ');
     else if(state.rules.legs.n>1) sub='Legs: '+_reps.map(function(i){return _teamName(i)+' '+state.legWins[i]}).join(' – ');
@@ -14068,7 +14261,7 @@ function _liveResume(s,quiet){
       afgTeams=s.afg.teams||0;afgTeamOf=s.afg.teamOf||{};}
     if(s.trn&&state.trnMode){
       var m=_liveRestoreTrn(s.trn);
-      if(m)state.trnMatchCallback=function(winnerName){trnRecordLegWin(m,winnerName);renderTrnOverview();showScreen('screen-trn-overview');};
+      if(m)state.trnMatchCallback=_trnResultCb(m);
       else{state.trnMode=false;}
     }
     _finishPrev=state._finishPending?(s.prev||null):null;_finishFn=null;

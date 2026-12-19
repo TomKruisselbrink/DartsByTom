@@ -70,6 +70,8 @@ export const SCENARIOS = [
   { id: 'afgooien-volgorde', group: 'Toestanden', label: 'Afgooien: "Volgorde bepalen" (sleepkaarten bij gelijkspel)', setup: `afgAssign='manual';afgTeams=0;afgLives=3;launchGame('afgooien',['Tom','Henk','Imke'],true,'firstto',1,1,501,0);_afg.bullHits={Tom:{type:'num',val:20},Henk:{type:'miss'},Imke:{type:'num',val:5}};afgooienStartGame();` },
   { id: 'setup-2-halveit-eigen', group: 'Toestanden', label: 'Stap 2: Halve It, eigen volgorde (editor)', setup: `showScreen('screen-setup');selectGame('halveit');goToSetupStep(2);hiOwnSeq=null;setHiMode('own');hiSequence=[{type:'num',val:20,label:'20'},{type:'spec_double',val:16,label:'D16'},{type:'num',val:19,label:'19'},{type:'spec_treble',val:18,label:'T18'},{type:'bull',val:25,label:'Bull'}];_hiMarkOwn();` },
   { id: 'setup-2-x01-sets', group: 'Toestanden', label: 'Stap 2: X01 met sets aan (Sets BO3 · Legs FT2, afgeleide regels)', setup: `showScreen('screen-setup');selectGame('x01');goToSetupStep(2);mmSetFmt('sets','bestof');mmSetN('sets',3);` },
+  { id: 'toernooi-setup-2', group: 'Toestanden', label: 'Toernooi stap 2: regels per ronde (17 deelnemers, vier blokken, finale met sets)', setup: `showScreen('screen-trn-setup');renderTrnSetup();trnPlayers=Array.from({length:17},function(_,i){return 'P'+(i+1)});goToTrnStep(2);trnBlkFmt('sf','sets','firstto');trnBlkFmt('final','sets','bestof');` },
+  { id: 'toernooi-setup-3', group: 'Toestanden', label: 'Toernooi stap 3: deelnemers met samenvatting Wedstrijdregels', setup: `showScreen('screen-trn-setup');renderTrnSetup();trnPlayers=Array.from({length:17},function(_,i){return 'P'+(i+1)});goToTrnStep(2);trnBlkFmt('sf','sets','firstto');trnBlkFmt('final','sets','bestof');goToTrnStep(3);` },
 ];
 export const PHONES = [[375, 667, 'se'], [390, 844, 'mobiel'], [430, 932, 'groot']];
 export const LANDS = [[1280, 800, 'kantine-1280'], [1920, 1080, 'kantine-1920']];
@@ -94,6 +96,7 @@ export const EXPECT = {
   'bevestig-stop': ['screen-game', '', ['bevestig']], 'hervatten': ['screen-home', '', ['sheet:Potje hervatten?']], 'toernooi-wie-begint': ['screen-trn-overview', '', ['toernooi-start']], 'update-banner': ['screen-home', '', ['update-banner']], 'ios-uitleg': ['screen-home', '', ['ios-uitleg']],
   'randomco-uitgegooid': ['screen-randomco', '', ['sheet:Uitgegooid?']], 'halveit-rondes': ['screen-halveit', '', ['sheet:Rondes']], 'eindstand-corrigeren': ['screen-history', '', ['sheet:Eindstand corrigeren']], 'rondes-corrigeren': ['screen-history', '', ['sheet:Rondes corrigeren']],
   'afgooien-volgorde': ['screen-afgooien-bull'], 'setup-2-halveit-eigen': ['screen-setup'], 'setup-2-x01-sets': ['screen-setup'],
+  'toernooi-setup-2': ['screen-trn-setup'], 'toernooi-setup-3': ['screen-trn-setup'],
 };
 // Overlays van de app (selector) en wat er bewust niet als eigen scenario in staat, met reden.
 export const OVERLAYS = { 'sheet': '#game-sheet', 'bevestig': '.ask-ov', 'dubbel-ja-nee': '#dbl-yn-overlay', 'welke-dubbel': '#double-modal', 'toernooi-start': '#trn-start-modal', 'update-banner': '#upd-banner', 'ios-uitleg': '#ios-install-modal', 'x01-stats': '#x01-stats-sheet', 'groep': '#group-modal', 'laden': '#fb-loading', 'install-banner': '#install-banner' };
