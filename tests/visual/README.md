@@ -40,15 +40,17 @@ versie de nieuwe baseline (nieuwe tag). Onbedoelde veranderingen zijn een fout.
 Gecontroleerd: twee onafhankelijke runs van dezelfde versie leveren 153/153 pixel-gelijke opnames op, en een verschil van
 1 px padding op één kaart wordt wél gevonden.
 
-## Referentie voor de toernooi-opzetscenario's (stap 2 fase B)
+## Referentie voor de toernooi-scenario's (stap 2 fase B en C)
 
-`toernooi-setup-2` en `toernooi-setup-3` bestaan niet in faf50f0 of v254. Hun referentie is de commit "Toernooi stap 2, fase A+B"
-(`git log --grep='Toernooi stap 2, fase A+B'`). Vergelijk met die commit om ze te controleren; met een oudere referentie tonen ze
+`toernooi-setup-2`, `toernooi-setup-3`, `geschiedenis-toernooi` en `statistieken-toernooi` bestaan niet in faf50f0 of v254.
+Referentie voor de eerste twee: de commit "Toernooi stap 2, fase A+B" (`git log --grep='Toernooi stap 2, fase A+B'`); voor de
+laatste twee (Geschiedenis/Statistieken met toernooiwedstrijden): de commit "Toernooi stap 2, fase C" zodra die bestaat
+(`git log --grep='Toernooi stap 2, fase C'`). Vergelijk met die commit om ze te controleren; met een oudere referentie tonen ze
 altijd een verschil. Er is geen tag (tags pushen mag niet).
 
 ## Inventaris en dekking (bijgewerkt in fase 4C-0)
 
-`scenarios.mjs`: **60 scenario's** (stap 2 fase B: + `toernooi-setup-2`, `toernooi-setup-3`; een scenario voor de toernooi-spelkop is bewust niet toegevoegd: het X01-scherm heeft op 320 px dezelfde te kleine snelscoreknoppen als `x01-2sp` en vraagt nieuwe nulmetingsregels, alleen met Toms akkoord; de kop wordt in `tests/core/trn-setup.mjs` gemeten; v254: + `setup-2-x01-sets`; de bestaande `setup-2-x01` is bewust anders door de nieuwe sets/legs-blokken). De eerste 46 zijn precies die van de goedgekeurde baseline v252 (test `coverage.mjs`
+`scenarios.mjs`: **62 scenario's** (stap 2 fase B: + `toernooi-setup-2`, `toernooi-setup-3`; fase C: + `geschiedenis-toernooi`, `statistieken-toernooi` (toernooiwedstrijden in het geheugen toegevoegd, filter Toernooi); een scenario voor de toernooi-spelkop is bewust niet toegevoegd: het X01-scherm heeft op 320 px dezelfde te kleine snelscoreknoppen als `x01-2sp` en vraagt nieuwe nulmetingsregels, alleen met Toms akkoord; de kop wordt in `tests/core/trn-setup.mjs` gemeten; v254: + `setup-2-x01-sets`; de bestaande `setup-2-x01` is bewust anders door de nieuwe sets/legs-blokken). De eerste 46 zijn precies die van de goedgekeurde baseline v252 (test `coverage.mjs`
 bewaakt dat). Fase 4C-0 voegde 9 toestanden toe: Stop-bevestigvenster, "Potje hervatten?", toernooi "wie begint",
 update-melding, iPhone-uitleg, Random Checkout "Uitgegooid?", Halve It-rondes, "Eindstand corrigeren", "Rondes corrigeren". Fase 4D-K2 voegde 2 toestanden toe: Afgooien "Volgorde bepalen" (sleepkaarten, `--seq-item-bg`) en Halve It eigen volgorde (setup-editor).
 
@@ -60,7 +62,7 @@ update-melding, iPhone-uitleg, Random Checkout "Uitgegooid?", Halve It-rondes, "
 | Smal | 360×640 × NL × licht/donker, elk scenario | gangbare Android-maat |
 | Automatisch thema | systeem donker en licht, geen keuze in de app: 390×844 NL elk scenario, plus 1920×1080 donker voor `land:true` | wat gebruikers zien die nooit een thema kozen (donker wijkt af van "Donker" gekozen) |
 
-Totaal 1353 opnames: de oorspronkelijke 672 (zelfde bestandsnamen als de baseline) + 681 aanvullend (v254: + 20 voor `setup-2-x01-sets`; stap 2 fase B: + 40 voor `toernooi-setup-2` en `toernooi-setup-3`). `--quick`: 317.
+Totaal 1393 opnames: de oorspronkelijke 672 (zelfde bestandsnamen als de baseline) + 721 aanvullend (v254: + 20 voor `setup-2-x01-sets`; stap 2 fase B: + 40 voor `toernooi-setup-2` en `toernooi-setup-3`; fase C: + 40 voor de twee toernooi-scenario's van Geschiedenis en Statistieken). `--quick`: 327. Nieuwe scenario's altijd achteraan toevoegen (`matrix()` neemt de eerste 46 als baseline).
 `node tests/visual/capture.mjs --extra` legt alleen de aanvullende vast. `--quick` (292) voor tussendoor.
 
 Dekking wordt **aangetoond**, niet geteld: `EXPECT` in `scenarios.mjs` zegt per scenario op welk scherm, welke

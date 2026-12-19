@@ -2420,6 +2420,7 @@ video {
 <body>
 <script>
 var I18N={
+"Alle potjes": "All games","Toernooi 301": "Tournament 301","Finales": "Finals","Titel": "Title","Titels": "Titles","Beste ronde": "Best round",
 "Vroege rondes": "Early rounds",
 "Kwartfinale": "Quarter-final",
 "REGELS PER RONDE": "RULES PER ROUND",
@@ -3288,6 +3289,7 @@ var I18N={
 // Werkt via een MutationObserver: ook meldingen, pop-ups en teksten met namen/getallen (via patronen).
 var _lang=(function(){try{return localStorage.getItem('lang')||'nl';}catch(e){return 'nl';}})();
 var I18N_PATTERNS=[
+[/^Ronde onbekend bij (\d+) wedstrijd(en)?$/,function(m){return 'Round unknown for '+m[1]+(m[1]==='1'?' match':' matches');}],[/^Geen gemiddelden bij (\d+) wedstrijd(en)?$/,function(m){return 'No averages for '+m[1]+(m[1]==='1'?' match':' matches');}],[/^Toernooi — (\d+) wedstr\.$/,'Tournament — $1 games'],
 [/^Ronde (\d+)–(\d+)$/,'Round $1–$2'],
 [/^(\d+) deelnemers? · (\d+) rondes?$/,function(m){return m[1]+' participant'+(m[1]==='1'?'':'s')+' · '+m[2]+' round'+(m[2]==='1'?'':'s');}],
 [/^Eerst (\d+) (legs?|sets?) wint de (set|wedstrijd)$/,function(m){return 'First to '+m[1]+' '+m[2]+' wins the '+(m[3]==='set'?'set':'match');}],
@@ -5520,6 +5522,23 @@ function _resView(g){
   if(/^Sets /.test(t))c.setResult=t.slice(5);else if(/^Legs /.test(t))c.legResult=t.slice(5);
   return c;
 }
+// ═══ Toernooiwedstrijden in Geschiedenis en Statistieken (stap 2, fase C) ═══
+// Alleen weergave: niets hiervan schrijft naar een record. Herkenning: nieuwe knock-outpotjes (entry.trn) en oude potjes (gameType 'trn-501').
+function _trnEntry(g){return !!g&&(g.gameType==='trn-501'||(!!g.trn&&typeof g.trn==='object'&&!Array.isArray(g.trn)));}
+// Rondenummer vanaf de finale (1 = finale) en aantal rondes: alleen als beide gehele getallen en consistent zijn, anders null (geen verzonnen ronde)
+function _trnRound(g){var t=g&&g.trn;if(!t||typeof t!=='object')return null;var r=t.r,o=t.of;
+  return (typeof r==='number'&&typeof o==='number'&&Math.floor(r)===r&&Math.floor(o)===o&&r>=1&&o>=r)?{r:r,of:o}:null;}
+function _trnRoundName(g){var q=_trnRound(g);return q?koRoundName(q.of-q.r,q.of):'';}
+function _trnBase(g){return g&&g.gameType==='301'?'Toernooi 301':'Toernooi 501';}
+// Titeltekst ("Toernooi 501 · Finale"); de vertaler splitst op " · " en vertaalt elk deel (altijd via _esc de HTML in)
+function _trnTitleText(g){var rn=_trnRoundName(g);return _trnBase(g)+(rn?' · '+rn:'');}
+// "Set n · Leg m" alleen als elke leg een geldig setnummer heeft (gehele getallen, niet dalend); anders null → "Leg n"
+function _legLabel(legs,li){
+  if(!Array.isArray(legs)||!legs.length)return null;var prev=0,m=0;
+  for(var i=0;i<legs.length;i++){var st=legs[i]&&legs[i].set;if(typeof st!=='number'||Math.floor(st)!==st||st<1||st<prev)return null;prev=st;}
+  for(var j=0;j<=li;j++)if(legs[j].set===legs[li].set)m++;
+  return 'Set '+legs[li].set+' · Leg '+m;
+}
 function _hash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return 'h'+(h>>>0).toString(36)+'.'+s.length;}
 function _ekey(e){return (e&&e.gid)?('g:'+e.gid):_hash(JSON.stringify(e));}
 
@@ -5779,7 +5798,7 @@ function _scopedInner(impl,screenId,elId,args){
 // ═══ Geschiedenis zonder limiet (v204) ═══
 // Alle potjes blijven bewaard. Bij potjes ouder dan de nieuwste 200 vervalt alleen het leg-voor-leg detail
 // (gemiddelden, checkouts en uitslag blijven), zodat de telefoonopslag niet volloopt.
-var HISTORY_DETAIL_KEEP=200,_histLimit=30,_storageWarned=false;
+var HISTORY_DETAIL_KEEP=200,_histLimit=30,_storageWarned=false,_histFilter='alle'; // _histFilter: 'alle' | 'toernooi' (alleen weergave)
 function _trimHistory(p){
   if(!p||!Array.isArray(p.gameHistory))return;
   for(var i=HISTORY_DETAIL_KEEP;i<p.gameHistory.length;i++){var e=p.gameHistory[i];if(e&&(e.legBreakdown||e.hiRoundHistory)){delete e.legBreakdown;delete e.hiRoundHistory;}}
@@ -6132,9 +6151,9 @@ function updatePlayerStat(name,gameType,data){
   db[name]=p;saveDB(db);
 }
 
-function calcPlayerAvgStats(name){
+function calcPlayerAvgStats(name,pred){ // pred (optioneel, alleen voor de toernooichip): beperkt tot potjes waarvoor pred waar is; zonder pred ongewijzigd
   var db=getDB();var p=db[name];if(!p)return null;
-  var x01games=p.gameHistory.filter(function(g){return g.detailedStats});
+  var x01games=p.gameHistory.filter(function(g){return g.detailedStats&&(!pred||pred(g))});
   if(!x01games.length)return null;
   var totalScore=0,totalTurns=0,tot180=0,tot160=0,tot140=0,tot120=0,tot100=0,tot80=0,tot60=0,tot0=0,totHigh=0,totHighFinish=0;
   var totCoAttempts=0,totCoHits=0;
@@ -11343,9 +11362,16 @@ function _renderStatsImpl(){
     // Collect all game types this player has played
     var allTypes=['alle'];
     var typeLabels=Object.assign({'alle':'Alle spellen'},GAME_TYPE_LABELS);
-    (p.gameHistory||[]).forEach(function(g){if(allTypes.indexOf(g.gameType)<0)allTypes.push(g.gameType);});
+    typeLabels['toernooi']='Toernooi';
+    (p.gameHistory||[]).forEach(function(g){
+      // Eén toernooichip voor oude (trn-501) én nieuwe (entry.trn) potjes; de afzonderlijke chip 'Toernooi 501' vervalt
+      if(g.gameType!=='trn-501'&&allTypes.indexOf(g.gameType)<0)allTypes.push(g.gameType);
+      if(_trnEntry(g)&&allTypes.indexOf('toernooi')<0)allTypes.push('toernooi');
+    });
 
     var activeFilter=statsGameFilter[name]||'alle';
+    if(activeFilter==='trn-501')activeFilter='toernooi';
+    if(activeFilter==='toernooi'&&allTypes.indexOf('toernooi')<0)activeFilter='alle';
     var activeVs=statsVsFilter[name]||'alle';
 
     // Collect all opponents this player has faced
@@ -11358,7 +11384,7 @@ function _renderStatsImpl(){
 
     // Filter history by game type AND opponent
     var filtered=(p.gameHistory||[]).filter(function(g){
-      var typeOk=activeFilter==='alle'||g.gameType===activeFilter;
+      var typeOk=activeFilter==='alle'||(activeFilter==='toernooi'?_trnEntry(g):g.gameType===activeFilter);
       var vsOk=activeVs==='alle'||(g.opponents&&g.opponents.indexOf(activeVs)>=0);
       return typeOk&&vsOk;
     });
@@ -11396,8 +11422,8 @@ function _renderStatsImpl(){
 
     // x01 avg block — only when filter is 501, 301, or alle
     var avgBlock='';
-    if(activeFilter==='alle'||activeFilter==='x01'||activeFilter==='501'||activeFilter==='301'){
-      var avg=calcPlayerAvgStats(name);
+    if(activeFilter==='alle'||activeFilter==='x01'||activeFilter==='501'||activeFilter==='301'||activeFilter==='toernooi'){
+      var avg=activeFilter==='toernooi'?calcPlayerAvgStats(name,function(g){return filtered.indexOf(g)>=0;}):calcPlayerAvgStats(name);
       if(avg){
         var coPctStr=avg.checkoutPct!==null?avg.checkoutPct+'%':'—';
         var coStr=avg.checkoutAttempts>0?(avg.checkoutHits+'/'+avg.checkoutAttempts):'—';
@@ -11416,7 +11442,7 @@ function _renderStatsImpl(){
         var hi140=avg.count180+(avg.count160||0)+(avg.count140||0);
         var hi100=hi140+(avg.count120||0)+(avg.count100||0);
         avgBlock=
-          '<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">501/301 — '+_esc(avg.gamesX01)+' wedstr.</div>'+
+          '<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">'+_esc(activeFilter==='toernooi'?'Toernooi':'501/301')+' — '+_esc(avg.gamesX01)+' wedstr.</div>'+
           '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px">'+
             sTile(avg.avg3,'3-pijl gem.','var(--accent)')+
             sTile(avg.avg1,'1-pijl gem.','var(--accent2)')+
@@ -11430,6 +11456,21 @@ function _renderStatsImpl(){
             sTile(avg.count0,'× 0','var(--muted)')+
           '</div>';
       }
+    }
+
+    // Toernooi (fase C): compact blok + eerlijke notities; alleen uit betrouwbare recordvelden (trn.r/trn.of, won, detailedStats)
+    var trnBlock='';
+    if(activeFilter==='toernooi'){
+      var _known=filtered.filter(function(g){return !!_trnRound(g);});
+      var _finals=_known.filter(function(g){return _trnRound(g).r===1;});
+      var _titles=_finals.filter(function(g){return g.won===true;});
+      var _best=null;_known.forEach(function(g){if(!_best||_trnRound(g).r<_trnRound(_best).r)_best=g;});
+      var _tile=function(val,lbl){return'<div style="background:var(--card);border-radius:var(--radius-sm);padding:8px 6px;text-align:center"><div class="dv" style="font-size:18px;font-weight:900;color:var(--accent);line-height:1.1">'+_esc(val)+'</div><div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3">'+_esc(lbl)+'</div></div>';};
+      trnBlock='<div id="st-trn-block" style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:8px">'+_tile(filtered.length,filtered.length===1?'Wedstrijd':'Wedstrijden')+
+        (_known.length?_tile(_finals.length,_finals.length===1?'Finale':'Finales')+_tile(_titles.length,_titles.length===1?'Titel':'Titels')+_tile(_trnRoundName(_best),'Beste ronde'):'')+'</div>';
+      var _unk=filtered.length-_known.length,_nodet=filtered.filter(function(g){return !g.detailedStats;}).length;
+      if(_unk>0)trnBlock+='<div class="st-trn-note" style="color:var(--muted);font-size:12px;margin-bottom:6px">Ronde onbekend bij '+_esc(_unk)+(_unk===1?' wedstrijd':' wedstrijden')+'</div>';
+      if(_nodet>0)trnBlock+='<div class="st-trn-note" style="color:var(--muted);font-size:12px;margin-bottom:8px">Geen gemiddelden bij '+_esc(_nodet)+(_nodet===1?' wedstrijd':' wedstrijden')+'</div>';
     }
 
     // Other game type stats blocks
@@ -11472,7 +11513,7 @@ function _renderStatsImpl(){
       if(g.hiStats)infoItems.push(g.hiStats.hits+'/'+g.hiStats.rounds+' raak ('+g.hiStats.pct+'%)');
       if(g.co121Stats){infoItems.push(g.co121Stats.hits+'/'+g.co121Stats.attempts+' checkout ('+g.co121Stats.pct+'%)');if(g.co121Stats.avgDarts)infoItems.push('gem '+g.co121Stats.avgDarts+' pijlen');}
       if(g.matchFormat) infoItems.push(g.matchFormat);
-      var typeLabel=typeLabels[g.gameType]||g.gameType;
+      var typeLabel=_trnEntry(g)?_trnTitleText(g):(typeLabels[g.gameType]||g.gameType);
       return'<div style="padding:6px 0;border-bottom:1px solid var(--border)">'+
         '<div style="display:flex;justify-content:space-between;align-items:center">'+
           '<div>'+
@@ -11497,12 +11538,13 @@ function _renderStatsImpl(){
       vsTabsHtml+
       summaryHtml+
       (activeFilter==='alle'?buildPersonalRecords(name)+buildAvgGraph(name)+buildDoubleStats(name):'')+
+      trnBlock+
       avgBlock+
       otherBlock+
       buildH2HBlock(filtered)+
       '<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Recente wedstrijden</div>'+
       (histRows||'<div class="empty">Geen wedstrijden gevonden</div>')+
-      (_histExtra.length?'<div id="stats-more-'+_ue(name)+'" style="display:none">'+_histExtra.map(function(g){var ds=g.detailedStats;var infoItems=[];if(g.setResult)infoItems.push('Sets '+g.setResult);else if(g.legResult)infoItems.push('Legs '+g.legResult);if(ds){infoItems.push('gem '+ds.avg3+(ds.count180?' · '+ds.count180+'×180':''));}var typeLabel=typeLabels[g.gameType]||g.gameType;return'<div style="padding:6px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;align-items:center"><div><span style="font-size:13px;font-weight:600">'+_esc(typeLabel)+'</span><span style="color:var(--muted);font-size:12px;margin-left:6px">'+_esc(g.date)+'</span></div>'+(!g.opponents||!g.opponents.length?'':g.won?'<span class="badge badge-success">Win</span>':'<span class="badge badge-warning">Verlies</span>')+'</div>'+(infoItems.length?'<div style="color:var(--muted);font-size:12px;margin-top:2px">'+_esc(infoItems.join(' · '))+'</div>':'')+'</div>';}).join('')+'</div>'+
+      (_histExtra.length?'<div id="stats-more-'+_ue(name)+'" style="display:none">'+_histExtra.map(function(g){var ds=g.detailedStats;var infoItems=[];if(g.setResult)infoItems.push('Sets '+g.setResult);else if(g.legResult)infoItems.push('Legs '+g.legResult);if(ds){infoItems.push('gem '+ds.avg3+(ds.count180?' · '+ds.count180+'×180':''));}var typeLabel=_trnEntry(g)?_trnTitleText(g):(typeLabels[g.gameType]||g.gameType);return'<div style="padding:6px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;align-items:center"><div><span style="font-size:13px;font-weight:600">'+_esc(typeLabel)+'</span><span style="color:var(--muted);font-size:12px;margin-left:6px">'+_esc(g.date)+'</span></div>'+(!g.opponents||!g.opponents.length?'':g.won?'<span class="badge badge-success">Win</span>':'<span class="badge badge-warning">Verlies</span>')+'</div>'+(infoItems.length?'<div style="color:var(--muted);font-size:12px;margin-top:2px">'+_esc(infoItems.join(' · '))+'</div>':'')+'</div>';}).join('')+'</div>'+
       '<button onclick="var m=this.previousElementSibling;var open=m.style.display!==\'none\';m.style.display=open?\'none\':\'\';this.textContent=open?\'Toon meer ('+_histExtra.length+')\':\'Toon minder\';" style="width:100%;margin-top:6px;background:none;border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:7px;font-size:12px;color:var(--muted);cursor:pointer">Toon meer ('+_histExtra.length+')</button>':
       '')+
       '<button class="st-manage" data-n="'+_esc(name)+'" onclick="showScreen(\'screen-settings\');stOpen(\'players\');_spOpen=this.dataset.n;renderSettingsPlayers()">Speler beheren (samenvoegen of verwijderen)</button>';
@@ -12059,7 +12101,7 @@ function renderHistory(){_scoped(_renderHistoryImpl,'screen-history','history-co
 // ═══ Leg-details als tabel (v233) ═══
 // Oude legs hebben alleen avg/darts/high/count180; rijen zonder gegevens worden overgeslagen.
 var _TROPHY='<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
-function _legTable(leg,li){
+function _legTable(leg,li,label){
   var ps=leg.playerStats||{},names=Object.keys(ps);
   if(!names.length)return '';
   var rows=[ // [label, veld, hoger beter?]
@@ -12078,7 +12120,7 @@ function _legTable(leg,li){
   }).join('');
   var co=leg.co?'Uit met '+leg.co+(leg.dbl?' ('+leg.dbl+')':''):'';
   return '<div class="leg-tbl">'+
-    '<div class="leg-h"><span>Leg '+(li+1)+'</span>'+(leg.winner?'<span class="leg-w">'+_TROPHY+' '+_nm(leg.winner)+'</span>':'')+(co?'<span class="leg-co">'+_esc(co)+'</span>':'')+'</div>'+
+    '<div class="leg-h"><span>'+_esc(label||('Leg '+(li+1)))+'</span>'+(leg.winner?'<span class="leg-w">'+_TROPHY+' '+_nm(leg.winner)+'</span>':'')+(co?'<span class="leg-co">'+_esc(co)+'</span>':'')+'</div>'+
     '<div class="win-card leg-card" style="--cols:'+names.length+'">'+
       '<div class="ws-row ws-head"><span></span>'+names.map(function(n){return '<b class="notranslate" style="color:'+(n===leg.winner?'var(--hit-text)':'var(--muted)')+'">'+_esc(n)+'</b>';}).join('')+'</div>'+
       body+
@@ -12105,7 +12147,17 @@ function _renderHistoryImpl(){
 
   // Games for selected player
   var p=db[historySelectedPlayer];
-  var games=(p.gameHistory||[]).slice(0,_histLimit);
+  // Toernooifilter (fase C): alleen weergave. `shown` bevat de ORIGINELE indexen in gameHistory, zodat verwijderen en de
+  // detail-id's altijd bij het juiste potje horen; zonder filter is shown = 0…_histLimit-1 (exact als voorheen).
+  var _all=p.gameHistory||[];
+  var _hasTrn=_all.some(_trnEntry);
+  var _flt=_hasTrn&&_histFilter==='toernooi';
+  var _idx=[];for(var _k=0;_k<_all.length;_k++)if(!_flt||_trnEntry(_all[_k]))_idx.push(_k);
+  var shown=_idx.slice(0,_histLimit);
+  var games=shown.map(function(k){return _all[k];});
+  var _fltRow=_hasTrn?'<div class="lb-subrow" style="margin-bottom:10px">'+
+    '<button class="lb-sub'+(_flt?'':' active')+'" onclick="setHistoryFilter(\'alle\')">Alle potjes</button>'+
+    '<button class="lb-sub'+(_flt?' active':'')+'" onclick="setHistoryFilter(\'toernooi\')">Toernooi</button></div>':'';
 
   var _lastDay=null;
   function _dayLabel(d){
@@ -12113,7 +12165,8 @@ function _renderHistoryImpl(){
     var f=function(x){return x.toLocaleDateString('nl-NL');};
     return d===f(t)?'Vandaag':(d===f(y)?'Gisteren':d);
   }
-  var gameRows=games.length?games.map(function(g,i){
+  var gameRows=games.length?games.map(function(g,_ii){
+    var i=shown[_ii]; // originele index in gameHistory
     var _hdr='';
     if(g.date!==_lastDay){_lastDay=g.date;_hdr='<div class="st-lbl" style="margin:14px 2px 6px">'+_esc(_dayLabel(g.date))+'</div>';}
     var ds=g.detailedStats;
@@ -12137,7 +12190,7 @@ function _renderHistoryImpl(){
     if(g.legBreakdown&&g.legBreakdown.length){
       var lid='ld-'+historySelectedPlayer.replace(/[^a-z0-9]/gi,'')+'-'+i;
       legHtml='<div id="'+lid+'" style="display:none;margin-top:8px;border-top:1px solid var(--border);padding-top:8px">'+
-        g.legBreakdown.map(_legTable).join('')+
+        g.legBreakdown.map(function(l,li){return _legTable(l,li,_legLabel(g.legBreakdown,li));}).join('')+
       '</div>'+
       '<button id="'+lid+'-btn" onclick="toggleLegDetail(\''+lid+'\')" style="font-size:12px;color:var(--accent2);background:none;border:none;padding:2px 0 0;cursor:pointer">▶ Leg details ('+g.legBreakdown.length+')</button>';
     }
@@ -12181,7 +12234,7 @@ function _renderHistoryImpl(){
             (g.won?'Win':'Verlies')+
           '</div>')+
           '<div>'+
-            '<div style="font-size:15px;font-weight:800">'+_esc(GAME_TYPE_LABELS[g.gameType]||g.gameType)+'</div>'+
+            '<div style="font-size:15px;font-weight:800">'+_esc(_trnEntry(g)?_trnTitleText(g):(GAME_TYPE_LABELS[g.gameType]||g.gameType))+'</div>'+
             '<div style="font-size:12px;color:var(--muted)">'+(g.ts?_hhmm(g.ts)+' · ':'')+(g.partners&&g.partners.length?'met '+_esc(g.partners.join(', '))+' · ':'')+(g.opponents&&g.opponents.length?'tegen '+_esc(g.opponents.join(', ')):'solo')+(_resText(g)?' · '+_esc(_resText(g).replace(/^Legs (?=\d)/,'')):'') /* gewone wedstrijd: kale uitslag zoals voorheen */+'</div>'+
           '</div>'+
         '</div>'+
@@ -12201,13 +12254,15 @@ function _renderHistoryImpl(){
 
   el.innerHTML=
     '<div class="lb-chiprow">'+tabs+'</div>'+
+    _fltRow+
     // Game list
     gameRows+
-    ((p.gameHistory||[]).length>_histLimit?'<button class="btn btn-sm" style="width:100%;justify-content:center;margin-top:10px" onclick="_histLimit+=50;renderHistory()">Toon meer ('+((p.gameHistory||[]).length-_histLimit)+' oudere)</button>':'');
+    (_idx.length>_histLimit?'<button class="btn btn-sm" style="width:100%;justify-content:center;margin-top:10px" onclick="_histLimit+=50;renderHistory()">Toon meer ('+_esc(_idx.length-_histLimit)+' oudere)</button>':'');
 }
 
+function setHistoryFilter(v){_histFilter=v==='toernooi'?'toernooi':'alle';_histLimit=30;renderHistory();}
 function selectHistoryPlayer(name){
-  historySelectedPlayer=name;_histLimit=30;
+  historySelectedPlayer=name;_histLimit=30;_histFilter='alle';
   renderHistory();
 }
 

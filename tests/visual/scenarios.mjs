@@ -2,6 +2,14 @@
 // land: ook liggend (kantinescherm) vastleggen. group: indeling in het rapport.
 const P2 = "['Tom','Henk']", P4 = "['Tom','Henk','Imke','Jorn']";
 const SUB = v => `document.getElementById('score-input').value='${v}';submitScore();`;
+// Toernooiwedstrijden (stap 2 fase C) voor de scenario's geschiedenis-toernooi en statistieken-toernooi: alleen in het geheugen toegevoegd (geen opslag)
+const TRN_INJECT = `(function(){var ds=function(a,t){return {avg3:a,avg1:Math.round(a/3*100)/100,turns:t,count180:1,count160:0,count140:0,count120:0,count100:0,count80:0,count60:0,count0:0,highTurn:140,highFinish:80,checkoutAttempts:4,checkoutHits:2,checkoutPct:50};};
+var lg=function(n,w,st){return {legNum:n,winner:w,set:st,start:301,playerStats:{Tom:{avg:61.2,darts:15+n},Henk:{avg:52.4,darts:19}}};};
+var base={date:'20-11-2026',won:true,darts:20,score:0,opponents:['Henk']};
+var a=Object.assign({},base,{gid:'v1',ts:1763660000000,gameType:'501',trn:{fmt:'knockout',r:1,of:3},detailedStats:ds(60.4,20),legResult:'2–1',matchFormat:'Best of 3',matchRules:{v:1,legs:{fmt:'bestof',n:3},sets:null}});
+var b=Object.assign({},base,{gid:'v2',ts:1763659000000,gameType:'301',won:false,trn:{fmt:'knockout',r:2,of:3},detailedStats:ds(48.2,24),setResult:'1–2',legResult:'5–6',matchFormat:'Sets FT2 · Legs FT2',matchRules:{v:1,legs:{fmt:'firstto',n:2},sets:{fmt:'firstto',n:2}},legBreakdown:[lg(1,'Tom',1),lg(2,'Tom',1),lg(3,'Henk',2),lg(4,'Henk',2),lg(5,'Henk',3),lg(6,'Tom',3)]});
+var c=Object.assign({},base,{gid:'v3',ts:1763658000000,gameType:'trn-501',won:false,darts:22});
+dbCache.Tom.gameHistory.unshift(a,b,c);})();`;
 export const SCENARIOS = [
   // Start en navigatie
   { id: 'home', group: 'Start', label: 'Beginscherm met "Verder waar je was"', land: true, setup: `showScreen('screen-home');` },
@@ -72,6 +80,8 @@ export const SCENARIOS = [
   { id: 'setup-2-x01-sets', group: 'Toestanden', label: 'Stap 2: X01 met sets aan (Sets BO3 · Legs FT2, afgeleide regels)', setup: `showScreen('screen-setup');selectGame('x01');goToSetupStep(2);mmSetFmt('sets','bestof');mmSetN('sets',3);` },
   { id: 'toernooi-setup-2', group: 'Toestanden', label: 'Toernooi stap 2: regels per ronde (17 deelnemers, vier blokken, finale met sets)', setup: `showScreen('screen-trn-setup');renderTrnSetup();trnPlayers=Array.from({length:17},function(_,i){return 'P'+(i+1)});goToTrnStep(2);trnBlkFmt('sf','sets','firstto');trnBlkFmt('final','sets','bestof');` },
   { id: 'toernooi-setup-3', group: 'Toestanden', label: 'Toernooi stap 3: deelnemers met samenvatting Wedstrijdregels', setup: `showScreen('screen-trn-setup');renderTrnSetup();trnPlayers=Array.from({length:17},function(_,i){return 'P'+(i+1)});goToTrnStep(2);trnBlkFmt('sf','sets','firstto');trnBlkFmt('final','sets','bestof');goToTrnStep(3);` },
+  { id: 'geschiedenis-toernooi', group: 'Overzichten', label: 'Geschiedenis: filter Toernooi (nieuw met ronde, setwedstrijd met Set · Leg, oud)', setup: TRN_INJECT + `historySelectedPlayer='Tom';_histFilter='toernooi';showScreen('screen-history');var el=[...document.querySelectorAll('#history-content [onclick^="toggleHistoryDetail"]')][1];if(el)el.click();` },
+  { id: 'statistieken-toernooi', group: 'Overzichten', label: 'Statistieken: Tom, chip Toernooi met blok', setup: TRN_INJECT + `statsSelectedPlayer='Tom';statsGameFilter.Tom='toernooi';showScreen('screen-stats');` },
 ];
 export const PHONES = [[375, 667, 'se'], [390, 844, 'mobiel'], [430, 932, 'groot']];
 export const LANDS = [[1280, 800, 'kantine-1280'], [1920, 1080, 'kantine-1920']];
@@ -90,7 +100,7 @@ export const EXPECT = {
   'cricket': ['screen-cricket'], 'atc': ['screen-atc'], 'shanghai': ['screen-shanghai'], 'halveit': ['screen-halveit'], 'bobs27': ['screen-bobs27'], 'checkout121': ['screen-checkout121'], 'randomco': ['screen-randomco'], 'eliminatie': ['screen-eliminatie'],
   'afgooien-bull': ['screen-afgooien-bull'], 'afgooien': ['screen-afgooien'], 'afgooien-nummers': ['screen-afgooien', '', ['sheet:Jullie nummers']], 'potje-afronden': ['screen-atc', '', ['bevestig']],
   'winst': ['screen-win'], 'verlies-solo': ['screen-win'], 'rematch': ['screen-win'],
-  'geschiedenis': ['screen-history'], 'geschiedenis-detail': ['screen-history'], 'statistieken': ['screen-stats'], 'statistieken-x01': ['screen-stats'], 'ranglijst': ['screen-leaderboard'],
+  'geschiedenis': ['screen-history'], 'geschiedenis-detail': ['screen-history'], 'statistieken': ['screen-stats'], 'statistieken-x01': ['screen-stats'], 'geschiedenis-toernooi': ['screen-history'], 'statistieken-toernooi': ['screen-stats'], 'ranglijst': ['screen-leaderboard'],
   'instellingen': ['screen-settings'], 'inst-account': ['screen-settings', 'account'], 'inst-vrienden': ['screen-settings', 'friends'], 'inst-account-ingelogd': ['screen-settings', 'account'], 'inst-vrienden-ingelogd': ['screen-settings', 'friends'], 'inst-spelers': ['screen-settings', 'players'], 'inst-spel': ['screen-settings', 'game'], 'inst-weergave': ['screen-settings', 'appearance'], 'inst-gegevens': ['screen-settings', 'data'],
   'toernooi-setup': ['screen-trn-setup'], 'toernooi-overzicht': ['screen-trn-overview'], 'toernooi-stand': ['screen-trn-standings'],
   'bevestig-stop': ['screen-game', '', ['bevestig']], 'hervatten': ['screen-home', '', ['sheet:Potje hervatten?']], 'toernooi-wie-begint': ['screen-trn-overview', '', ['toernooi-start']], 'update-banner': ['screen-home', '', ['update-banner']], 'ios-uitleg': ['screen-home', '', ['ios-uitleg']],
