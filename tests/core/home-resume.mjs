@@ -231,8 +231,9 @@ await T.t('toernooi-opzet: gekozen spelers meteen herkenbaar (vinkje + groene te
     await p.evaluate(() => trnRemovePlayer(0)); const s2 = await st(); if (s2.n !== 0 || s2.chips.some(c => c.on)) bad.push(th + ': na verwijderen nog gekozen');
     // normale opzet: ongewijzigd terracotta
     await p.evaluate(() => { showScreen('screen-setup'); selectGame('501'); goToSetupStep(3); document.getElementById('player-name-input').value = 'Tom'; addPlayer(); });
-    const n = await p.evaluate(() => { const e = document.querySelector('#known-names .known-name-active'); return [getComputedStyle(e).color, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()]; });
-    if (n[0] !== rgb(n[1])) bad.push(th + ': normale opzet niet terracotta ' + n[0]); if (errs.length) bad.push('pageerror ' + errs[0]); await p.close();
+    const n = await p.evaluate((th) => { const e = document.querySelector('#known-names .known-name-active'); const pr = document.createElement('i'); pr.style.color = th === 'light' ? 'var(--accent-fg)' : 'var(--accent)'; document.body.appendChild(pr); const want = getComputedStyle(pr).color; pr.remove(); return [getComputedStyle(e).color, want]; }, th);
+    // donker: --accent (terracotta); licht: --accent-fg = --terra-700 (4D-4b, goedgekeurde tekstcontrast), niet meer --accent
+    if (n[0] !== n[1]) bad.push(th + ': normale opzet niet terracotta ' + n[0] + ' (verwacht ' + n[1] + ')'); if (errs.length) bad.push('pageerror ' + errs[0]); await p.close();
   }
   ok(!bad.length, bad.join(' | '));
 });
