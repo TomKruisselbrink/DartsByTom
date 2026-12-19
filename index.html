@@ -836,6 +836,15 @@ body::before{
 .ws-row:last-child{border-bottom:0}
 .ws-row b{text-align:right;color:var(--text);font-size:var(--fs-body);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ws-row b.best{color:var(--accent-fg)}
+/* Winscherm: standaard geen scroll (overflow hidden, zoals voorheen); op lage schermen (iPhone SE e.d.) verticaal scrollbaar zodat Nieuw spel en de links bereikbaar blijven, met ruimte onder de pill-navigatie. Rij Treffers / pogingen compacter. */
+#screen-win{overflow:hidden}
+@media (max-height:760px){
+  #screen-win{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #screen-win .win-wrap{padding-bottom:calc(var(--sp-12) + 64px)}
+  .ws-row.ws-co-n{padding:var(--sp-2) 0;line-height:1.15}
+  .ws-row.ws-co-n span{font-size:var(--fs-caption)}
+  .ws-row.ws-co-n b{font-size:var(--fs-small)}
+}
 .ws-head b{font-size:var(--fs-caption);color:var(--text-muted);font-weight:800}
 .leg-tbl{margin-bottom:var(--sp-5)}
 .leg-h{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;font-size:var(--fs-caption);font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;margin:0 var(--sp-1) 5px}
@@ -4377,7 +4386,7 @@ function _tr1(n){
 </div>
 
 <!-- WIN (vrij spel) -->
-<div class="screen" id="screen-win" style="position:relative;overflow:hidden">
+<div class="screen" id="screen-win" style="position:relative">
   <canvas id="confetti-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0"></canvas>
   <div class="win-wrap">
     <div class="win-media">
